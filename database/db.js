@@ -1,0 +1,75 @@
+const Database = require('better-sqlite3');
+const path = require('path');
+const { app } = require('electron');
+const fs = require('fs');
+
+// 플랫폼별 데이터베이스 파일 경로
+// macOS: ~/Library/Application Support/VoPack Desktop/database.db
+// Windows: %APPDATA%/VoPack Desktop/database.db
+// Linux: ~/.config/VoPack Desktop/database.db
+const userDataPath = app.getPath('userData');
+const dbPath = path.join(userDataPath, 'database.db');
+
+// userData 디렉토리가 없으면 생성
+if (!fs.existsSync(userDataPath)) {
+  fs.mkdirSync(userDataPath, { recursive: true });
+}
+
+// 데이터베이스 연결
+const db = new Database(dbPath);
+
+// 외래키 제약 조건 활성화 ... 덱 삭제시 팩/카드 같이 제거 
+db.pragma('foreign_keys = ON');
+
+// 데이터베이스 초기화 (테이블 생성)
+function initializeDatabase() {
+  // decks 테이블
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS decks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // packs 테이블
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS packs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      deck_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (deck_id) REFERENCES decks(id) ON DELETE CASCADE
+    )
+  `);
+
+  // cards 테이블
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS cards (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pack_id INTEGER NOT NULL,
+      front TEXT NOT NULL,
+      back TEXT,
+      card_type TEXT DEFAULT 'basic',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (pack_id) REFERENCES packs(id) ON DELETE CASCADE
+    )
+  `);
+
+  console.log('데이터베이스 초기화 완료');
+}
+
+// 앱 시작 시 데이터베이스 초기화
+initializeDatabase();
+
+// 초기 데이터 삽입
+const seedDatabase = require('./seed');
+seedDatabase(db);
+
+module.exports = db;
+
