@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 function PackAddModal({ deckId, onClose, onSave }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [type, setType] = useState('basic');
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSubmit = async (e) => {
@@ -14,10 +15,11 @@ function PackAddModal({ deckId, onClose, onSave }) {
 
     setIsSaving(true);
     try {
-      await onSave(deckId, name.trim(), description.trim());
+      await onSave(deckId, name.trim(), description.trim(), type);
       // 성공 후 폼 초기화
       setName('');
       setDescription('');
+      setType('basic');
       onClose();
     } catch (error) {
       console.error('Pack 추가 실패:', error);
@@ -30,6 +32,7 @@ function PackAddModal({ deckId, onClose, onSave }) {
   const handleCancel = () => {
     setName('');
     setDescription('');
+    setType('basic');
     onClose();
   };
 
@@ -63,6 +66,19 @@ function PackAddModal({ deckId, onClose, onSave }) {
               placeholder="Pack 설명을 입력하세요 (선택사항)"
               rows={4}
             />
+          </div>
+
+          <div className="modal-field">
+            <label htmlFor="pack-type">Type *</label>
+            <select
+              id="pack-type"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              required
+            >
+              <option value="basic">Basic</option>
+              <option value="word">Word</option>
+            </select>
           </div>
 
           <div className="modal-footer">

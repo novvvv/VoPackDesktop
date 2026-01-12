@@ -79,6 +79,8 @@ function Flashcard({ cards, onExit }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showBack, setShowBack] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [showPronounce, setShowPronounce] = useState(false);
+  const [showMean, setShowMean] = useState(false);
 
   if (cards.length === 0) {
     return (
@@ -121,11 +123,16 @@ function Flashcard({ cards, onExit }) {
 
   const currentCard = cards[currentIndex];
   const progress = ((currentIndex + 1) / cards.length) * 100;
+  const isWordType = currentCard?.card_type === 'word';
+  const hasPronounce = currentCard?.pronounce && currentCard.pronounce.trim();
+  const hasMean = currentCard?.mean && currentCard.mean.trim(); // 의미는 필수이므로 항상 true
 
   const handleNext = () => {
     if (currentIndex < cards.length - 1) {
       setCurrentIndex(prev => prev + 1);
       setShowBack(false);
+      setShowPronounce(false);
+      setShowMean(false);
     } else {
       setCompleted(true);
     }
@@ -135,11 +142,21 @@ function Flashcard({ cards, onExit }) {
     if (currentIndex > 0) {
       setCurrentIndex(prev => prev - 1);
       setShowBack(false);
+      setShowPronounce(false);
+      setShowMean(false);
     }
   };
 
   const handleFlip = () => {
     setShowBack(prev => !prev);
+  };
+
+  const handlePronounceClick = () => {
+    setShowPronounce(true);
+  };
+
+  const handleMeanClick = () => {
+    setShowMean(true);
   };
 
   return (
@@ -161,18 +178,70 @@ function Flashcard({ cards, onExit }) {
 
         <div className="flashcard-card">
           <div className="flashcard-content-area">
-            <div className="flashcard-label">{showBack ? 'Back' : 'Front'}</div>
-            <div className="flashcard-content">
-              {showBack ? currentCard.back : currentCard.front}
-            </div>
+            {isWordType ? (
+              <>
+                <div className="flashcard-word-main">
+                  <div className="flashcard-word">{currentCard.word || currentCard.front}</div>
+                  {currentCard.example && (
+                    <div className="flashcard-example">{currentCard.example}</div>
+                  )}
+                </div>
+                
+                {showPronounce && hasPronounce && (
+                  <div className="flashcard-pronounce">
+                    <div className="flashcard-pronounce-label">발음</div>
+                    <div className="flashcard-pronounce-content">{currentCard.pronounce}</div>
+                  </div>
+                )}
+                
+                {showMean && (
+                  <div className="flashcard-mean-section">
+                    {hasMean && (
+                      <div className="flashcard-mean">
+                        <div className="flashcard-mean-label">의미</div>
+                        <div className="flashcard-mean-content">{currentCard.mean}</div>
+                      </div>
+                    )}
+                    {currentCard.example && currentCard.example_mean && (
+                      <div className="flashcard-example-mean">
+                        <div className="flashcard-example-mean-label">예문 뜻</div>
+                        <div className="flashcard-example-mean-content">{currentCard.example_mean}</div>
+                      </div>
+                    )}
+                  </div>
+                )}
+                
+                <div className="flashcard-word-buttons">
+                  <button
+                    className={`flashcard-word-btn ${!hasPronounce ? 'disabled' : ''}`}
+                    onClick={handlePronounceClick}
+                    disabled={!hasPronounce}
+                  >
+                    발음
+                  </button>
+                  <button
+                    className="flashcard-word-btn"
+                    onClick={handleMeanClick}
+                  >
+                    의미
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flashcard-label">{showBack ? 'Back' : 'Front'}</div>
+                <div className="flashcard-content">
+                  {showBack ? currentCard.back : currentCard.front}
+                </div>
+                <button 
+                  className="flashcard-flip-btn"
+                  onClick={handleFlip}
+                >
+                  {showBack ? '앞면 보기' : '뒷면 보기'}
+                </button>
+              </>
+            )}
           </div>
-          
-          <button 
-            className="flashcard-flip-btn"
-            onClick={handleFlip}
-          >
-            {showBack ? '앞면 보기' : '뒷면 보기'}
-          </button>
         </div>
 
         <div className="flashcard-navigation">

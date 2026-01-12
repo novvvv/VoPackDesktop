@@ -13,8 +13,8 @@ export const deckAPI = {
 export const packAPI = {
   getByDeckId: (deckId) => ipcRenderer.invoke('pack:getByDeckId', deckId),
   getById: (id) => ipcRenderer.invoke('pack:getById', id),
-  create: (deckId, name, description) => ipcRenderer.invoke('pack:create', deckId, name, description),
-  update: (id, name, description) => ipcRenderer.invoke('pack:update', id, name, description),
+  create: (deckId, name, description, type) => ipcRenderer.invoke('pack:create', deckId, name, description, type),
+  update: (id, name, description, type) => ipcRenderer.invoke('pack:update', id, name, description, type),
   delete: (id) => ipcRenderer.invoke('pack:delete', id)
 };
 
@@ -22,8 +22,8 @@ export const packAPI = {
 export const cardAPI = {
   getByPackId: (packId) => ipcRenderer.invoke('card:getByPackId', packId),
   getById: (id) => ipcRenderer.invoke('card:getById', id),
-  create: (packId, front, back, cardType) => ipcRenderer.invoke('card:create', packId, front, back, cardType),
-  update: (id, front, back, cardType) => ipcRenderer.invoke('card:update', id, front, back, cardType),
+  create: (packId, front, back, cardType, word, pronounce, mean, example, exampleMean) => ipcRenderer.invoke('card:create', packId, front, back, cardType, word, pronounce, mean, example, exampleMean),
+  update: (id, front, back, cardType, word, pronounce, mean, example, exampleMean) => ipcRenderer.invoke('card:update', id, front, back, cardType, word, pronounce, mean, example, exampleMean),
   delete: (id) => ipcRenderer.invoke('card:delete', id)
 };
 

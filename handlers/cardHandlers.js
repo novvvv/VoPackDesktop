@@ -11,16 +11,16 @@ function setupCardHandlers() {
     return Card.getById(id);
   });
 
-  ipcMain.handle('card:create', (event, packId, front, back, cardType) => {
-    const result = Card.create(packId, front, back, cardType);
+  ipcMain.handle('card:create', (event, packId, front, back, cardType, word, pronounce, mean, example, exampleMean) => {
+    const result = Card.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
     // CSV 연동된 Pack이면 CSV 파일에도 반영
     csvSyncService.onCardChanged(packId);
     return result;
   });
 
-  ipcMain.handle('card:update', (event, id, front, back, cardType) => {
+  ipcMain.handle('card:update', (event, id, front, back, cardType, word, pronounce, mean, example, exampleMean) => {
     const card = Card.getById(id);
-    const result = Card.update(id, front, back, cardType);
+    const result = Card.update(id, front, back, cardType, word, pronounce, mean, example, exampleMean);
     // CSV 연동된 Pack이면 CSV 파일에도 반영
     if (card) {
       csvSyncService.onCardChanged(card.pack_id);

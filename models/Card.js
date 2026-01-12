@@ -15,23 +15,23 @@ class Card {
     return db.prepare('SELECT * FROM cards WHERE id = ?').get(id);
   }
 
-  // 카드 생성
-  static create(packId, front, back = null, cardType = 'basic') {
+  // 카드 생성 (Basic 타입)
+  static create(packId, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null) {
     const result = db.prepare(`
-      INSERT INTO cards (pack_id, front, back, card_type) 
-      VALUES (?, ?, ?, ?)
-    `).run(packId, front, back, cardType);
+      INSERT INTO cards (pack_id, front, back, card_type, word, pronounce, mean, example, example_mean) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
     
     return this.getById(result.lastInsertRowid);
   }
 
   // 카드 수정
-  static update(id, front, back = null, cardType = 'basic') {
+  static update(id, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null) {
     db.prepare(`
       UPDATE cards 
-      SET front = ?, back = ?, card_type = ?, updated_at = CURRENT_TIMESTAMP 
+      SET front = ?, back = ?, card_type = ?, word = ?, pronounce = ?, mean = ?, example = ?, example_mean = ?, updated_at = CURRENT_TIMESTAMP 
       WHERE id = ?
-    `).run(front, back, cardType, id);
+    `).run(front, back, cardType, word, pronounce, mean, example, exampleMean, id);
     
     return this.getById(id);
   }

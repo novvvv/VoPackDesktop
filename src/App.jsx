@@ -168,9 +168,9 @@ function App() {
   }
 
   // [method::handler] handleCardAdd : Card 추가 핸들러
-  async function handleCardAdd(packId, front, back, cardType) {
+  async function handleCardAdd(packId, front, back, cardType, word, pronounce, mean, example, exampleMean) {
     try {
-      await cardAPI.create(packId, front, back, cardType);
+      await cardAPI.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
       // Card 추가 후 현재 Pack의 카드 목록 다시 로드
       if (selectedPackId === packId) {
         await loadCards(packId);
@@ -182,9 +182,9 @@ function App() {
   }
 
   // [method::handler] handleCardUpdate : Card 수정 핸들러
-  async function handleCardUpdate(cardId, front, back, cardType) {
+  async function handleCardUpdate(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean) {
     try {
-      await cardAPI.update(cardId, front, back, cardType);
+      await cardAPI.update(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean);
       // Card 수정 후 현재 Pack의 카드 목록 다시 로드
       if (selectedPackId) {
         await loadCards(selectedPackId);
@@ -210,9 +210,11 @@ function App() {
   }
 
   // [method::handler] handlePackAdd : Pack 추가 핸들러
-  async function handlePackAdd(deckId, name, description) {
+  async function handlePackAdd(deckId, name, description, type) {
     try {
-      await packAPI.create(deckId, name, description);
+      console.log('Pack 생성 요청:', { deckId, name, description, type }); // 디버깅용
+      const newPack = await packAPI.create(deckId, name, description, type);
+      console.log('Pack 생성 결과:', newPack); // 디버깅용
       // Pack 추가 후 현재 덱의 Pack 목록 다시 로드
       if (selectedDeckId === deckId) {
         await loadDeckData(deckId);
@@ -224,9 +226,9 @@ function App() {
   }
 
   // [method::handler] handlePackUpdate : Pack 수정 핸들러
-  async function handlePackUpdate(packId, name, description) {
+  async function handlePackUpdate(packId, name, description, type) {
     try {
-      await packAPI.update(packId, name, description);
+      await packAPI.update(packId, name, description, type);
       // Pack 수정 후 현재 덱의 Pack 목록 다시 로드
       if (selectedDeckId) {
         await loadDeckData(selectedDeckId);
@@ -374,6 +376,7 @@ function App() {
         selectedDeckId={selectedDeckId}
         onDeckSelect={handleDeckSelect}
         onStartStudy={handleStartStudy}
+        onStoreClick={() => console.log('상점 메뉴 클릭')}
         onLogoClick={handleGoToDashboard}
         onDeckEdit={handleDeckEditClick}
         onDeckAdd={handleDeckAddClick}

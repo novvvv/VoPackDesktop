@@ -16,22 +16,22 @@ class Pack {
   }
 
   // 팩 생성
-  static create(deckId, name, description = null) {
+  static create(deckId, name, description = null, type = 'basic') {
     const result = db.prepare(`
-      INSERT INTO packs (deck_id, name, description) 
-      VALUES (?, ?, ?)
-    `).run(deckId, name, description);
+      INSERT INTO packs (deck_id, name, description, type) 
+      VALUES (?, ?, ?, ?)
+    `).run(deckId, name, description, type);
     
     return this.getById(result.lastInsertRowid);
   }
 
   // 팩 수정
-  static update(id, name, description = null) {
+  static update(id, name, description = null, type = 'basic') {
     db.prepare(`
       UPDATE packs 
-      SET name = ?, description = ?, updated_at = CURRENT_TIMESTAMP 
+      SET name = ?, description = ?, type = ?, updated_at = CURRENT_TIMESTAMP 
       WHERE id = ?
-    `).run(name, description, id);
+    `).run(name, description, type, id);
     
     return this.getById(id);
   }

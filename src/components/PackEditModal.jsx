@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, onCSVDisconnect }) {
   const [name, setName] = useState(pack?.name || '');
   const [description, setDescription] = useState(pack?.description || '');
+  const [type, setType] = useState(pack?.type || 'basic');
   const [csvPath, setCsvPath] = useState(pack?.csv_path || null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -12,6 +13,7 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
     if (pack) {
       setName(pack.name || '');
       setDescription(pack.description || '');
+      setType(pack.type || 'basic');
       setCsvPath(pack.csv_path || null);
     }
   }, [pack]);
@@ -25,7 +27,7 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
 
     setIsSaving(true);
     try {
-      await onSave(packId, name.trim(), description.trim());
+      await onSave(packId, name.trim(), description.trim(), type);
       onClose();
     } catch (error) {
       console.error('Pack 수정 실패:', error);
@@ -115,6 +117,19 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
               placeholder="Pack 설명을 입력하세요 (선택사항)"
               rows={4}
             />
+          </div>
+
+          <div className="modal-field">
+            <label htmlFor="pack-type-edit">Type *</label>
+            <select
+              id="pack-type-edit"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              required
+            >
+              <option value="basic">Basic</option>
+              <option value="word">Word</option>
+            </select>
           </div>
 
           <div className="modal-field">

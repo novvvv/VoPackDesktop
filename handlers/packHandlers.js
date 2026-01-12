@@ -24,12 +24,12 @@ function setupPackHandlers() {
     return checkCSVExists(pack);
   });
 
-  ipcMain.handle('pack:create', (event, deckId, name, description) => {
-    return Pack.create(deckId, name, description);
+  ipcMain.handle('pack:create', (event, deckId, name, description, type) => {
+    return Pack.create(deckId, name, description, type);
   });
 
-  ipcMain.handle('pack:update', (event, id, name, description) => {
-    return Pack.update(id, name, description);
+  ipcMain.handle('pack:update', (event, id, name, description, type) => {
+    return Pack.update(id, name, description, type);
   });
 
   ipcMain.handle('pack:delete', (event, id) => {

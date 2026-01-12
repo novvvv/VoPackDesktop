@@ -41,6 +41,7 @@ function initializeDatabase() {
       deck_id INTEGER NOT NULL,
       name TEXT NOT NULL,
       description TEXT,
+      type TEXT DEFAULT 'basic',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (deck_id) REFERENCES decks(id) ON DELETE CASCADE
@@ -55,6 +56,11 @@ function initializeDatabase() {
       front TEXT NOT NULL,
       back TEXT,
       card_type TEXT DEFAULT 'basic',
+      word TEXT,
+      pronounce TEXT,
+      mean TEXT,
+      example TEXT,
+      example_mean TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (pack_id) REFERENCES packs(id) ON DELETE CASCADE
@@ -70,6 +76,68 @@ function initializeDatabase() {
     `);
   } catch (error) {
     // 컬럼이 이미 존재하는 경우 무시
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  // packs 테이블에 type 컬럼 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE packs ADD COLUMN type TEXT DEFAULT 'basic'
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  // cards 테이블에 Word 타입 필드 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN word TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN pronounce TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN mean TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN example TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN example_mean TEXT
+    `);
+  } catch (error) {
     if (!error.message.includes('duplicate column')) {
       console.error('마이그레이션 오류:', error);
     }
