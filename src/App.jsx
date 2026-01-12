@@ -374,7 +374,6 @@ function App() {
         selectedDeckId={selectedDeckId}
         onDeckSelect={handleDeckSelect}
         onStartStudy={handleStartStudy}
-        onStoreClick={() => console.log('상점 메뉴 클릭')}
         onLogoClick={handleGoToDashboard}
         onDeckEdit={handleDeckEditClick}
         onDeckAdd={handleDeckAddClick}

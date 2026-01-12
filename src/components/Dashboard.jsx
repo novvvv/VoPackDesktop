@@ -20,11 +20,55 @@ const dummyWeeklyData = [
   { day: '일', cards: 45 }
 ];
 
-const dummyRecentDecks = [
-  { name: 'TOEIC 필수 단어', lastStudied: '2시간 전', progress: 72 },
-  { name: 'JLPT N2 한자', lastStudied: '어제', progress: 45 },
-  { name: '중국어 HSK 4급', lastStudied: '3일 전', progress: 28 }
-];
+// GitHub 스타일 학습 기록 더미 데이터 생성 (1년치)
+const generateStudyHistory = () => {
+  const today = new Date();
+  const data = [];
+  
+  // 1년 전부터 오늘까지
+  for (let i = 364; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    
+    // 랜덤 학습량 (0-4 레벨)
+    // 주말에는 학습량이 적고, 최근에 더 많이 학습한 패턴
+    const dayOfWeek = date.getDay();
+    const recency = (364 - i) / 364; // 최근일수록 1에 가까움
+    
+    let level = 0;
+    const random = Math.random();
+    
+    if (random < 0.25) {
+      level = 0; // 학습 안함
+    } else if (random < 0.45) {
+      level = 1; // 적은 학습
+    } else if (random < 0.70) {
+      level = 2; // 보통 학습
+    } else if (random < 0.90) {
+      level = 3; // 많은 학습
+    } else {
+      level = 4; // 매우 많은 학습
+    }
+    
+    // 주말에는 학습량 감소
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      level = Math.max(0, level - 1);
+    }
+    
+    data.push({
+      date: date.toISOString().split('T')[0],
+      level,
+      count: level * 15 // 대략적인 카드 수
+    });
+  }
+  
+  return data;
+};
+
+const dummyStudyHistory = generateStudyHistory();
+
+// 최근 12주 데이터만 사용
+const recentStudyHistory = dummyStudyHistory.slice(-84); // 12주 x 7일 = 84일
 
 function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle }) {
   const maxCards = Math.max(...dummyWeeklyData.map(d => d.cards));
@@ -137,27 +181,39 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle })
           </div>
         </div>
 
-        {/* 최근 학습 덱 */}
-        <div className="dashboard-card recent-card">
-          <h3 className="card-title">최근 학습</h3>
-          <div className="recent-list">
-            {dummyRecentDecks.map((deck, idx) => (
-              <div key={idx} className="recent-item">
-                <div className="recent-item-info">
-                  <span className="recent-item-name">{deck.name}</span>
-                  <span className="recent-item-time">{deck.lastStudied}</span>
+        {/* GitHub 스타일 학습 기록 (축소 버전) */}
+        <div className="dashboard-card contribution-card">
+          <h3 className="card-title">학습 기록</h3>
+          <div className="contribution-container">
+            <div className="contribution-graph">
+              {/* 12주 x 7일 그리드 */}
+              {Array.from({ length: 12 }, (_, weekIdx) => (
+                <div key={weekIdx} className="contribution-week">
+                  {Array.from({ length: 7 }, (_, dayIdx) => {
+                    const dataIdx = weekIdx * 7 + dayIdx;
+                    const data = recentStudyHistory[dataIdx];
+                    return (
+                      <div
+                        key={dayIdx}
+                        className={`contribution-cell level-${data?.level || 0}`}
+                        title={data ? `${data.date}: ${data.count}장 학습` : ''}
+                      />
+                    );
+                  })}
                 </div>
-                <div className="recent-item-progress">
-                  <div className="progress-bar">
-                    <div 
-                      className="progress-fill" 
-                      style={{ width: `${deck.progress}%` }}
-                    ></div>
-                  </div>
-                  <span className="progress-text">{deck.progress}%</span>
-                </div>
+              ))}
+            </div>
+            <div className="contribution-legend">
+              <span className="legend-text">Less</span>
+              <div className="legend-cells">
+                <div className="contribution-cell level-0" />
+                <div className="contribution-cell level-1" />
+                <div className="contribution-cell level-2" />
+                <div className="contribution-cell level-3" />
+                <div className="contribution-cell level-4" />
               </div>
-            ))}
+              <span className="legend-text">More</span>
+            </div>
           </div>
         </div>
 

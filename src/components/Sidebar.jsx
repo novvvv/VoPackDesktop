@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onStoreClick, onLogoClick, onDeckEdit, onDeckAdd }) {
+function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onLogoClick, onDeckEdit, onDeckAdd }) {
   
   const handleStudyClick = (e, deckId) => {
     e.stopPropagation();
@@ -11,14 +11,6 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onStoreCli
     e.stopPropagation();
     if (onDeckEdit) {
       onDeckEdit(deckId);
-    }
-  };
-
-  const handleStoreClick = () => {
-    if (onStoreClick) {
-      onStoreClick();
-    } else {
-      console.log('상점 메뉴 클릭');
     }
   };
 
@@ -71,15 +63,6 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onStoreCli
         ))}
         <div className="file-item add-deck-item" onClick={handleAddDeckClick}>
           <span className="add-deck-text">+ Deck 추가</span>
-        </div>
-      </div>
-
-      <div className="sidebar-footer">
-        <div 
-          className="sidebar-menu-item"
-          onClick={handleStoreClick}
-        >
-          <span>상점</span>
         </div>
       </div>
     </div>

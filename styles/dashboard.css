@@ -201,6 +201,120 @@
     grid-column: span 1;
 }
 
+/* GitHub 스타일 학습 기록 (Contribution Graph) - 축소 버전 */
+.contribution-card {
+    grid-column: span 1;
+}
+
+.contribution-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    justify-content: center;
+}
+
+.contribution-graph {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+}
+
+.contribution-week {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.contribution-cell {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    transition: transform 0.1s;
+}
+
+.contribution-cell:hover {
+    transform: scale(1.2);
+}
+
+/* 학습 레벨별 색상 - 파란색 계열 (다크모드) */
+.contribution-cell.level-0 {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+}
+
+.contribution-cell.level-1 {
+    background: #0d2b4b;
+    border: 1px solid #0d2b4b;
+}
+
+.contribution-cell.level-2 {
+    background: #003d82;
+    border: 1px solid #003d82;
+}
+
+.contribution-cell.level-3 {
+    background: #0969da;
+    border: 1px solid #0969da;
+}
+
+.contribution-cell.level-4 {
+    background: #54aeff;
+    border: 1px solid #54aeff;
+}
+
+/* 라이트모드 색상 - 파란색 계열 */
+[data-theme="light"] .contribution-cell.level-0 {
+    background: #ebedf0;
+    border: 1px solid #d0d7de;
+}
+
+[data-theme="light"] .contribution-cell.level-1 {
+    background: #c6e6ff;
+    border: 1px solid #c6e6ff;
+}
+
+[data-theme="light"] .contribution-cell.level-2 {
+    background: #79c0ff;
+    border: 1px solid #79c0ff;
+}
+
+[data-theme="light"] .contribution-cell.level-3 {
+    background: #58a6ff;
+    border: 1px solid #58a6ff;
+}
+
+[data-theme="light"] .contribution-cell.level-4 {
+    background: #0969da;
+    border: 1px solid #0969da;
+}
+
+.contribution-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.legend-text {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.legend-cells {
+    display: flex;
+    gap: 3px;
+}
+
+.legend-cells .contribution-cell {
+    cursor: default;
+}
+
+.legend-cells .contribution-cell:hover {
+    transform: none;
+}
+
 /* 갤러리 카드 - 위쪽 (최근학습/주간학습과 같은 높이) */
 .gallery-card-large {
     grid-column: span 1;
