@@ -1,10 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { deckAPI, packAPI, cardAPI } from './api';
+import { deckAPI, packAPI, cardAPI, csvAPI } from './api';
 import { formatDate } from './utils';
 import Sidebar from './components/Sidebar';
 import MainContent from './components/MainContent';
+import StudyMode from './components/StudyMode';
+import Dashboard from './components/Dashboard';
+import DeckEditModal from './components/DeckEditModal';
+import DeckAddModal from './components/DeckAddModal';
 
 function App() {
+  // 뷰 상태: 'dashboard' | 'main'
+  const [currentView, setCurrentView] = useState('dashboard');
+  // 다크모드 상태
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    // 로컬스토리지에서 테마 불러오기
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('theme') === 'dark';
+    }
+    return false;
+  });
 
   const [decks, setDecks] = useState([]); // 모든 덱 모록
   const [selectedDeckId, setSelectedDeckId] = useState(null); // 선택된 덱 ID
@@ -13,6 +27,32 @@ function App() {
   const [selectedPackId, setSelectedPackId] = useState(null); // 선택된 Pack ID
   const [selectedPack, setSelectedPack] = useState(null); // 선택된 Pack 상세 정보
   const [cards, setCards] = useState([]); // 선택된 Pack의 Card 목록
+  
+  // 학습 모드 관련 state
+  const [isStudyMode, setIsStudyMode] = useState(false); // 학습 모드 여부
+  const [studyDeckId, setStudyDeckId] = useState(null); // 학습할 덱 ID
+  const [studyPacks, setStudyPacks] = useState([]); // 학습할 덱의 Pack 목록
+
+  // 덱 모달 관련 state
+  const [showDeckEditModal, setShowDeckEditModal] = useState(false);
+  const [showDeckAddModal, setShowDeckAddModal] = useState(false);
+  const [selectedDeckForEdit, setSelectedDeckForEdit] = useState(null);
+
+  // ** 다크모드 토글 시 body에 data-theme 속성 설정 **
+  useEffect(() => {
+    document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+    localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+  }, [isDarkMode]);
+
+  // ** 다크모드 토글 핸들러 **
+  function handleThemeToggle() {
+    setIsDarkMode(prev => !prev);
+  }
+
+  // ** 대시보드로 이동 **
+  function handleGoToDashboard() {
+    setCurrentView('dashboard');
+  }
 
   // ** 컴포넌트가 처음 마운트 되었을때 덱 목록 loadDecks() 로드 ** 
   useEffect(() => {
@@ -67,6 +107,7 @@ function App() {
 
   function handleDeckSelect(deckId) {
     setSelectedDeckId(deckId);
+    setCurrentView('main'); // 덱 선택 시 메인 뷰로 전환
   }
 
 
@@ -96,21 +137,301 @@ function App() {
     setCards([]);
   }
 
+  // [method::handler] handleStartStudy : 학습 시작 핸들러
+  async function handleStartStudy(deckId) {
+    try {
+      const deck = await deckAPI.getById(deckId);
+      const packsData = await packAPI.getByDeckId(deckId);
+      setStudyDeckId(deckId);
+      setStudyPacks(packsData);
+      setIsStudyMode(true);
+    } catch (error) {
+      console.error('학습 모드 초기화 실패:', error);
+    }
+  }
+
+  // [method::handler] handleExitStudy : 학습 종료 핸들러
+  function handleExitStudy() {
+    setIsStudyMode(false);
+    setStudyDeckId(null);
+    setStudyPacks([]);
+  }
+
+  // [method] loadCardsForPacks : 여러 Pack의 카드들을 한번에 로드
+  async function loadCardsForPacks(packIds) {
+    const allCards = [];
+    for (const packId of packIds) {
+      const cardsData = await cardAPI.getByPackId(packId);
+      allCards.push(...cardsData);
+    }
+    return allCards;
+  }
+
+  // [method::handler] handleCardAdd : Card 추가 핸들러
+  async function handleCardAdd(packId, front, back, cardType) {
+    try {
+      await cardAPI.create(packId, front, back, cardType);
+      // Card 추가 후 현재 Pack의 카드 목록 다시 로드
+      if (selectedPackId === packId) {
+        await loadCards(packId);
+      }
+    } catch (error) {
+      console.error('Card 추가 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handleCardUpdate : Card 수정 핸들러
+  async function handleCardUpdate(cardId, front, back, cardType) {
+    try {
+      await cardAPI.update(cardId, front, back, cardType);
+      // Card 수정 후 현재 Pack의 카드 목록 다시 로드
+      if (selectedPackId) {
+        await loadCards(selectedPackId);
+      }
+    } catch (error) {
+      console.error('Card 수정 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handleCardDelete : Card 삭제 핸들러
+  async function handleCardDelete(cardId) {
+    try {
+      await cardAPI.delete(cardId);
+      // Card 삭제 후 현재 Pack의 카드 목록 다시 로드
+      if (selectedPackId) {
+        await loadCards(selectedPackId);
+      }
+    } catch (error) {
+      console.error('Card 삭제 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handlePackAdd : Pack 추가 핸들러
+  async function handlePackAdd(deckId, name, description) {
+    try {
+      await packAPI.create(deckId, name, description);
+      // Pack 추가 후 현재 덱의 Pack 목록 다시 로드
+      if (selectedDeckId === deckId) {
+        await loadDeckData(deckId);
+      }
+    } catch (error) {
+      console.error('Pack 추가 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handlePackUpdate : Pack 수정 핸들러
+  async function handlePackUpdate(packId, name, description) {
+    try {
+      await packAPI.update(packId, name, description);
+      // Pack 수정 후 현재 덱의 Pack 목록 다시 로드
+      if (selectedDeckId) {
+        await loadDeckData(selectedDeckId);
+      }
+    } catch (error) {
+      console.error('Pack 수정 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handlePackDelete : Pack 삭제 핸들러
+  async function handlePackDelete(packId) {
+    try {
+      await packAPI.delete(packId);
+      // Pack 삭제 후 현재 덱의 Pack 목록 다시 로드
+      if (selectedDeckId) {
+        await loadDeckData(selectedDeckId);
+        // 삭제한 Pack이 선택되어 있었다면 선택 해제
+        if (selectedPackId === packId) {
+          handleBackToPacks();
+        }
+      }
+    } catch (error) {
+      console.error('Pack 삭제 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handleCSVConnect : CSV 파일 연결 핸들러
+  async function handleCSVConnect(packId) {
+    try {
+      // CSV 파일 선택 다이얼로그
+      const csvPath = await csvAPI.selectFile();
+      if (!csvPath) {
+        return; // 사용자가 취소한 경우
+      }
+
+      console.log('CSV 파일 선택됨:', csvPath);
+      console.log('Pack ID:', packId);
+
+      // CSV 연결
+      const result = await csvAPI.connect(packId, csvPath);
+      console.log('CSV 연결 결과:', result);
+      
+      if (result.success) {
+        // Pack 목록 새로고침 (CSV 경로 포함)
+        await loadDeckData(selectedDeckId);
+        // 선택된 Pack이면 카드 목록도 새로고침
+        if (selectedPackId === packId) {
+          await loadCards(packId);
+        }
+        alert('CSV 파일이 연결되었습니다. 파일이 변경되면 자동으로 동기화됩니다.');
+      } else {
+        console.error('CSV 연결 실패 상세:', result.error);
+        alert(`CSV 연결 실패: ${result.error || '알 수 없는 오류'}`);
+      }
+    } catch (error) {
+      console.error('CSV 연결 실패 (catch):', error);
+      alert(`CSV 연결에 실패했습니다: ${error.message || error}`);
+    }
+  }
+
+  // [method::handler] handleCSVDisconnect : CSV 파일 연결 해제 핸들러
+  async function handleCSVDisconnect(packId) {
+    try {
+      const result = await csvAPI.disconnect(packId);
+      if (result.success) {
+        await loadDeckData(selectedDeckId);
+        alert('CSV 파일 연결이 해제되었습니다.');
+      }
+    } catch (error) {
+      console.error('CSV 연결 해제 실패:', error);
+      alert('CSV 연결 해제에 실패했습니다.');
+    }
+  }
+
+  // [method::handler] handleDeckEditClick : 덱 편집 모달 열기
+  async function handleDeckEditClick(deckId) {
+    try {
+      const deck = await deckAPI.getById(deckId);
+      setSelectedDeckForEdit(deck);
+      setShowDeckEditModal(true);
+    } catch (error) {
+      console.error('Deck 로드 실패:', error);
+      alert('Deck 정보를 불러오는데 실패했습니다.');
+    }
+  }
+
+  // [method::handler] handleDeckAddClick : 덱 추가 모달 열기
+  function handleDeckAddClick() {
+    setShowDeckAddModal(true);
+  }
+
+  // [method::handler] handleDeckAdd : 덱 추가
+  async function handleDeckAdd(name, description) {
+    try {
+      await deckAPI.create(name, description);
+      await loadDecks();
+    } catch (error) {
+      console.error('Deck 추가 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handleDeckUpdate : 덱 수정
+  async function handleDeckUpdate(deckId, name, description) {
+    try {
+      await deckAPI.update(deckId, name, description);
+      await loadDecks();
+      // 현재 선택된 덱이면 상세 정보도 새로고침
+      if (selectedDeckId === deckId) {
+        await loadDeckData(deckId);
+      }
+    } catch (error) {
+      console.error('Deck 수정 실패:', error);
+      throw error;
+    }
+  }
+
+  // [method::handler] handleDeckDelete : 덱 삭제
+  async function handleDeckDelete(deckId) {
+    try {
+      await deckAPI.delete(deckId);
+      await loadDecks();
+      // 삭제된 덱이 선택되어 있었다면 선택 해제
+      if (selectedDeckId === deckId) {
+        setSelectedDeckId(null);
+        setSelectedDeck(null);
+        setPacks([]);
+        setSelectedPackId(null);
+        setSelectedPack(null);
+        setCards([]);
+        setCurrentView('dashboard');
+      }
+    } catch (error) {
+      console.error('Deck 삭제 실패:', error);
+      throw error;
+    }
+  }
+
   return (
     <>
       <Sidebar 
         decks={decks} 
         selectedDeckId={selectedDeckId}
         onDeckSelect={handleDeckSelect}
+        onStartStudy={handleStartStudy}
+        onStoreClick={() => console.log('상점 메뉴 클릭')}
+        onLogoClick={handleGoToDashboard}
+        onDeckEdit={handleDeckEditClick}
+        onDeckAdd={handleDeckAddClick}
       />
-      <MainContent 
-        deck={selectedDeck}
-        packs={packs}
-        selectedPack={selectedPack}
-        cards={cards}
-        onPackSelect={handlePackSelect}
-        onBackToPacks={handleBackToPacks}
-      />
+      {currentView === 'dashboard' ? (
+        <Dashboard 
+          onStoreClick={() => console.log('상점 클릭')}
+          onSettingsClick={() => console.log('설정 클릭')}
+          isDarkMode={isDarkMode}
+          onThemeToggle={handleThemeToggle}
+        />
+      ) : (
+        <MainContent 
+          deck={selectedDeck}
+          packs={packs}
+          selectedPack={selectedPack}
+          cards={cards}
+          onPackSelect={handlePackSelect}
+          onBackToPacks={handleBackToPacks}
+          onCardAdd={handleCardAdd}
+          onCardUpdate={handleCardUpdate}
+          onCardDelete={handleCardDelete}
+          onPackAdd={handlePackAdd}
+          onPackUpdate={handlePackUpdate}
+          onPackDelete={handlePackDelete}
+          onCSVConnect={handleCSVConnect}
+          onCSVDisconnect={handleCSVDisconnect}
+        />
+      )}
+      {isStudyMode && (
+        <StudyMode 
+          deck={decks.find(d => d.id === studyDeckId)}
+          packs={studyPacks}
+          onExit={handleExitStudy}
+          loadCardsForPacks={loadCardsForPacks}
+        />
+      )}
+      
+      {showDeckEditModal && selectedDeckForEdit && (
+        <DeckEditModal
+          deckId={selectedDeckForEdit.id}
+          deck={selectedDeckForEdit}
+          onClose={() => {
+            setShowDeckEditModal(false);
+            setSelectedDeckForEdit(null);
+          }}
+          onSave={handleDeckUpdate}
+          onDelete={handleDeckDelete}
+        />
+      )}
+      
+      {showDeckAddModal && (
+        <DeckAddModal
+          onClose={() => setShowDeckAddModal(false)}
+          onSave={handleDeckAdd}
+        />
+      )}
     </>
   );
 }

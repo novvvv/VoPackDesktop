@@ -22,7 +22,7 @@ function createWindow() {
   win.loadFile('dist/index.html');
   
   // 개발자 도구 열기 (디버깅용)
-  win.webContents.openDevTools();
+  // win.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {

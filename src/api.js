@@ -27,3 +27,15 @@ export const cardAPI = {
   delete: (id) => ipcRenderer.invoke('card:delete', id)
 };
 
+// CSV 관련 API
+export const csvAPI = {
+  selectFile: () => ipcRenderer.invoke('csv:selectFile'), // CSV 파일 선택 다이얼로그를 연다.
+  connect: (packId, csvPath) => ipcRenderer.invoke('csv:connect', packId, csvPath), // Pack에 CSV 파일을 연결한다 (파일감시))
+  disconnect: (packId) => ipcRenderer.invoke('csv:disconnect', packId), // CSV 파일 연결을 해제한다. 
+  sync: (packId) => ipcRenderer.invoke('csv:sync', packId) // CSV 파일을 수동으로 다시 읽어 동기화한다. 
+};
+
+// Gallery 관련 API
+export const galleryAPI = {
+  selectImage: () => ipcRenderer.invoke('gallery:selectImage') // 이미지 파일 선택 다이얼로그를 연다.
+};

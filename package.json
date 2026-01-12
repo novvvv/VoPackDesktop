@@ -28,6 +28,8 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.5.0",
+    "chokidar": "^3.5.3",
+    "papaparse": "^5.5.3",
     "react": "^19.2.3",
     "react-dom": "^19.2.3"
   }

@@ -62,6 +62,18 @@ function initializeDatabase() {
   `);
 
   console.log('데이터베이스 초기화 완료');
+  
+  // CSV 경로 컬럼 추가 (마이그레이션 - 프로토타입)
+  try {
+    db.exec(`
+      ALTER TABLE packs ADD COLUMN csv_path TEXT
+    `);
+  } catch (error) {
+    // 컬럼이 이미 존재하는 경우 무시
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
 }
 
 // 앱 시작 시 데이터베이스 초기화

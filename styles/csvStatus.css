@@ -1,0 +1,43 @@
+/* CSV 상태 표시 관련 스타일 */
+
+.date-cell-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.date-cell-wrapper .date-right-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.csv-status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.csv-status-indicator.connected {
+    background-color: #00ff00;
+    box-shadow: 0 0 6px rgba(0, 255, 0, 0.6);
+    width: 8px;
+    height: 8px;
+}
+
+.csv-status-indicator.disconnected {
+    background-color: #999999;
+    box-shadow: 0 0 3px rgba(153, 153, 153, 0.4);
+    width: 6px;
+    height: 6px;
+}
+
+/* CSV 연동은 됐지만 파일이 없음 (이동/삭제됨) */
+.csv-status-indicator.broken {
+    background-color: #ff9500;
+    box-shadow: 0 0 6px rgba(255, 149, 0, 0.6);
+    width: 8px;
+    height: 8px;
+}
