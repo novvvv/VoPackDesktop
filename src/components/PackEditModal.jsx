@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { csvAPI } from '../api';
 
-function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, onCSVDisconnect }) {
+function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh }) {
   const [name, setName] = useState(pack?.name || '');
   const [description, setDescription] = useState(pack?.description || '');
   const [type, setType] = useState(pack?.type || 'basic');
@@ -8,6 +9,7 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isConnectingCSV, setIsConnectingCSV] = useState(false);
+  const [showCSVOptions, setShowCSVOptions] = useState(false);
 
   useEffect(() => {
     if (pack) {
@@ -37,15 +39,51 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
     }
   };
 
-  const handleCSVConnect = async () => {
+  const handleCSVConnectFromFile = async () => {
     setIsConnectingCSV(true);
     try {
-      await onCSVConnect(packId);
+      const selectedPath = await csvAPI.selectFile();
+      if (!selectedPath) {
+        setIsConnectingCSV(false);
+        return;
+      }
+      await onCSVConnect(packId, selectedPath);
+      setShowCSVOptions(false);
       // CSV 연결 성공 후 모달 닫기 (부모 컴포넌트에서 pack 목록 새로고침)
       onClose();
     } catch (error) {
       console.error('CSV 연결 실패:', error);
       alert('CSV 파일 연결에 실패했습니다.');
+    } finally {
+      setIsConnectingCSV(false);
+    }
+  };
+
+  const handleCSVGenerate = async () => {
+    setIsConnectingCSV(true);
+    try {
+      const defaultFileName = `${pack?.name || 'pack'}.csv`;
+      const savePath = await csvAPI.selectSavePath(defaultFileName);
+      if (!savePath) {
+        setIsConnectingCSV(false);
+        return;
+      }
+      
+      const result = await csvAPI.generateAndConnect(packId, savePath);
+      if (result.success) {
+        // Pack 목록 새로고침 (연동 표시 업데이트)
+        if (onCSVRefresh) {
+          await onCSVRefresh();
+        }
+        setShowCSVOptions(false);
+        alert('CSV 파일이 생성되고 연결되었습니다. 파일이 변경되면 자동으로 동기화됩니다.');
+        onClose();
+      } else {
+        alert(result.error || 'CSV 파일 생성에 실패했습니다.');
+      }
+    } catch (error) {
+      console.error('CSV 파일 생성 실패:', error);
+      alert('CSV 파일 생성에 실패했습니다.');
     } finally {
       setIsConnectingCSV(false);
     }
@@ -134,49 +172,77 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
 
           <div className="modal-field">
             <label>CSV 파일 연동</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="csv-connect-section">
               {csvPath ? (
                 <>
-                  <div style={{ fontSize: '12px', color: '#787774', wordBreak: 'break-all' }}>
-                    {csvPath}
+                  <div className="csv-path-display">
+                    <span className="csv-path-text" title={csvPath}>{csvPath}</span>
                   </div>
                   <button
                     type="button"
-                    className="modal-cancel-btn"
+                    className="modal-btn-secondary"
                     onClick={handleCSVDisconnect}
-                    style={{ width: 'auto', alignSelf: 'flex-start' }}
                   >
-                    CSV 연결 해제
+                    연결 해제
                   </button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  className="modal-save-btn"
-                  onClick={handleCSVConnect}
-                  disabled={isConnectingCSV}
-                  style={{ width: 'auto', alignSelf: 'flex-start' }}
-                >
-                  {isConnectingCSV ? '연결 중...' : 'CSV 파일 연결'}
-                </button>
+                <>
+                  {!showCSVOptions ? (
+                    <button
+                      type="button"
+                      className="modal-btn-primary"
+                      onClick={() => setShowCSVOptions(true)}
+                      disabled={isConnectingCSV}
+                    >
+                      CSV 파일 연결
+                    </button>
+                  ) : (
+                    <div className="csv-options">
+                      <button
+                        type="button"
+                        className="modal-btn-primary"
+                        onClick={handleCSVConnectFromFile}
+                        disabled={isConnectingCSV}
+                      >
+                        {isConnectingCSV ? '연결 중...' : '내 컴퓨터에서 연동'}
+                      </button>
+                      <button
+                        type="button"
+                        className="modal-btn-primary"
+                        onClick={handleCSVGenerate}
+                        disabled={isConnectingCSV}
+                      >
+                        {isConnectingCSV ? '생성 중...' : 'CSV 연동 파일 생성'}
+                      </button>
+                      <button
+                        type="button"
+                        className="modal-btn-secondary"
+                        onClick={() => setShowCSVOptions(false)}
+                        disabled={isConnectingCSV}
+                      >
+                        취소
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
 
-          <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
+          <div className="modal-footer">
             <button 
               type="button" 
-              className="modal-cancel-btn" 
+              className="modal-btn-danger" 
               onClick={handleDelete}
               disabled={isDeleting || isSaving}
-              style={{ backgroundColor: '#dc3545', color: 'white', borderColor: '#dc3545' }}
             >
               {isDeleting ? '삭제 중...' : '삭제'}
             </button>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div className="modal-footer-actions">
               <button 
                 type="button" 
-                className="modal-cancel-btn" 
+                className="modal-btn-secondary" 
                 onClick={handleCancel}
                 disabled={isSaving || isDeleting}
               >
@@ -184,7 +250,7 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
               </button>
               <button 
                 type="submit" 
-                className="modal-save-btn"
+                className="modal-btn-primary"
                 disabled={isSaving || !name.trim() || isDeleting}
               >
                 {isSaving ? '저장 중...' : '저장'}

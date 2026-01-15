@@ -226,11 +226,73 @@ function onCardChanged(packId) {
   }
 }
 
+/**
+ * Pack의 카드 데이터를 기반으로 CSV 파일 생성
+ * Pack 타입에 따라 다른 컬럼 구조로 생성
+ */
+async function generateCSVFile(packId, csvPath) {
+  try {
+    const Pack = require('../models/Pack');
+    const pack = Pack.getById(packId);
+    if (!pack) {
+      throw new Error('Pack을 찾을 수 없습니다.');
+    }
+
+    console.log(`📝 CSV 파일 생성 시작 - Pack ID: ${packId}, 타입: ${pack.type}`);
+
+    // DB에서 카드 조회
+    const cards = Card.getByPackId(packId);
+    console.log(`📋 카드 개수: ${cards.length}개`);
+    
+    let csvData;
+    
+    // Pack 타입에 따라 다른 컬럼 구조
+    if (pack.type === 'word') {
+      console.log('✅ Word 타입 CSV 생성');
+      // Word 타입: word, pronounce, mean, example, example_mean
+      csvData = cards.map(card => ({
+        word: card.word || card.front || '',
+        pronounce: card.pronounce || '',
+        mean: card.mean || '',
+        example: card.example || '',
+        example_mean: card.example_mean || '',
+        type: card.card_type || 'word',
+        date: card.created_at || ''
+      }));
+    } else {
+      console.log('✅ Basic 타입 CSV 생성');
+      // Basic 타입: front, back, type
+      csvData = cards.map(card => ({
+        front: card.front || '',
+        back: card.back || '',
+        type: card.card_type || 'basic',
+        date: card.created_at || ''
+      }));
+    }
+    
+    // CSV 문자열 생성
+    const csvString = Papa.unparse(csvData, {
+      header: true,
+      newline: '\n'
+    });
+    
+    // CSV 파일에 저장
+    fs.writeFileSync(csvPath, csvString, 'utf-8');
+    console.log(`✅ CSV 파일 생성 완료: ${csvPath} (${cards.length}개 카드, 타입: ${pack.type})`);
+    
+    return { success: true, count: cards.length, path: csvPath };
+  } catch (error) {
+    console.error('CSV 파일 생성 실패:', error);
+    throw error;
+  }
+}
+
 module.exports = {
   watchCSVFile,
   unwatchCSVFile,
   loadCardsFromCSV,
   parseCSV,
   syncCardsToCSV,
-  onCardChanged
+  onCardChanged,
+  generateCSVFile
 };

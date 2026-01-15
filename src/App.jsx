@@ -151,10 +151,15 @@ function App() {
   }
 
   // [method::handler] handleExitStudy : 학습 종료 핸들러
-  function handleExitStudy() {
+  async function handleExitStudy() {
     setIsStudyMode(false);
     setStudyDeckId(null);
     setStudyPacks([]);
+    
+    // 학습 종료 후 카드 목록 새로고침 (SM2 데이터 반영)
+    if (selectedPackId) {
+      await loadCards(selectedPackId);
+    }
   }
 
   // [method] loadCardsForPacks : 여러 Pack의 카드들을 한번에 로드
@@ -258,19 +263,20 @@ function App() {
   }
 
   // [method::handler] handleCSVConnect : CSV 파일 연결 핸들러
-  async function handleCSVConnect(packId) {
+  async function handleCSVConnect(packId, csvPath = null) {
     try {
-      // CSV 파일 선택 다이얼로그
-      const csvPath = await csvAPI.selectFile();
-      if (!csvPath) {
-        return; // 사용자가 취소한 경우
+      // csvPath가 제공되지 않으면 파일 선택 다이얼로그 표시
+      let selectedPath = csvPath;
+      if (!selectedPath) {
+        selectedPath = await csvAPI.selectFile();
+        if (!selectedPath) {
+          return; // 사용자가 취소한 경우
+        }
       }
 
-      console.log('CSV 파일 선택됨:', csvPath);
-      console.log('Pack ID:', packId);
 
       // CSV 연결
-      const result = await csvAPI.connect(packId, csvPath);
+      const result = await csvAPI.connect(packId, selectedPath);
       console.log('CSV 연결 결과:', result);
       
       if (result.success) {
@@ -387,6 +393,8 @@ function App() {
           onSettingsClick={() => console.log('설정 클릭')}
           isDarkMode={isDarkMode}
           onThemeToggle={handleThemeToggle}
+          onStudyStart={handleStartStudy}
+          decks={decks}
         />
       ) : (
         <MainContent 
@@ -404,6 +412,12 @@ function App() {
           onPackDelete={handlePackDelete}
           onCSVConnect={handleCSVConnect}
           onCSVDisconnect={handleCSVDisconnect}
+          onCSVRefresh={async () => {
+            // Pack 목록 새로고침
+            if (selectedDeckId) {
+              await loadDeckData(selectedDeckId);
+            }
+          }}
         />
       )}
       {isStudyMode && (

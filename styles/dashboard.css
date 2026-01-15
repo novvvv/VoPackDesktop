@@ -2,13 +2,17 @@
 
 .dashboard {
     flex: 1;
-    padding: 48px 64px;
+    padding: 48px 64px 32px 64px;
     background: var(--bg-primary);
-    overflow-y: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
 .dashboard-header {
-    margin-bottom: 40px;
+    margin-bottom: 24px;
+    flex-shrink: 0;
 }
 
 .dashboard-title {
@@ -28,7 +32,9 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 20px;
-    max-width: 1200px;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 /* 카드 공통 스타일 */
@@ -41,8 +47,8 @@
 }
 
 .dashboard-card:hover {
-    transform: scale(1.02);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent-primary);
 }
 
 .card-title {
@@ -128,6 +134,12 @@
 /* 차트 카드 */
 .chart-card {
     grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+}
+
+.chart-card .card-title {
+    margin-bottom: 32px;
 }
 
 .chart-container {
@@ -136,6 +148,7 @@
     justify-content: space-between;
     height: 200px;
     gap: 8px;
+    margin-top: auto;
 }
 
 .chart-bar-group {
@@ -159,7 +172,7 @@
 .chart-bar {
     width: 100%;
     max-width: 36px;
-    background: var(--text-primary);
+    background: linear-gradient(to top, var(--accent-primary), var(--accent-hover));
     border-radius: 2px 2px 0 0;
     display: flex;
     justify-content: center;
@@ -178,9 +191,10 @@
 .chart-bar-value {
     font-size: 10px;
     font-weight: 600;
-    color: var(--bg-primary);
+    color: #ffffff;
     opacity: 0;
     transition: opacity 0.2s;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
 .chart-bar-group:hover .chart-bar-value {
@@ -204,6 +218,12 @@
 /* GitHub 스타일 학습 기록 (Contribution Graph) - 축소 버전 */
 .contribution-card {
     grid-column: span 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.contribution-card .card-title {
+    margin-bottom: 32px;
 }
 
 .contribution-container {
@@ -212,6 +232,7 @@
     gap: 12px;
     height: 100%;
     justify-content: center;
+    margin-top: auto;
 }
 
 .contribution-graph {
@@ -527,7 +548,8 @@
 
 .store-card:hover,
 .settings-card:hover {
-    transform: scale(1.02);
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent-primary);
 }
 
 .store-content {
@@ -557,6 +579,206 @@
 .settings-card:hover .store-arrow {
     transform: translateX(4px);
     color: var(--text-primary);
+}
+
+/* 슬라이더 컨테이너 */
+.dashboard-slider-container {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    overflow-x: hidden;
+    cursor: grab;
+    user-select: none;
+    flex: 1;
+    min-height: 0;
+    height: 0; /* flex: 1과 함께 사용하여 높이 계산 */
+}
+
+.dashboard-slider-container:active {
+    cursor: grabbing;
+}
+
+.dashboard-slider {
+    display: flex;
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    will-change: transform;
+    width: 100%;
+    height: 100%;
+}
+
+.dashboard-slide {
+    min-width: 100%;
+    width: 100%;
+    flex-shrink: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 20px;
+    height: 100%;
+    box-sizing: border-box;
+    /* 스크롤바 숨기기 (크롬, 사파리) */
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE, Edge */
+}
+
+.dashboard-slide::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+}
+
+.dashboard-slide .dashboard-grid {
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+}
+
+/* 인디케이터 */
+.dashboard-indicators {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.dashboard-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: none;
+    background: var(--border-color);
+    cursor: pointer;
+    transition: all 0.3s;
+    padding: 0;
+}
+
+.dashboard-indicator:hover {
+    background: var(--text-muted);
+    transform: scale(1.2);
+}
+
+.dashboard-indicator.active {
+    background: var(--accent-primary);
+    width: 24px;
+    height: 8px;
+    border-radius: 4px;
+}
+
+/* 블로그 카드 */
+.blog-card {
+    grid-column: span 2;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.blog-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent-primary);
+}
+
+.blog-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.blog-icon {
+    font-size: 32px;
+    line-height: 1;
+}
+
+.blog-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.blog-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-title);
+}
+
+.blog-description {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.blog-arrow {
+    font-size: 24px;
+    color: var(--text-muted);
+    transition: transform 0.2s, color 0.2s;
+}
+
+.blog-card:hover .blog-arrow {
+    transform: translateX(4px);
+    color: var(--text-primary);
+}
+
+/* 학습 시작 카드 */
+.study-start-card {
+    grid-column: span 2;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.study-start-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent-primary);
+}
+
+.study-start-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.study-start-icon {
+    font-size: 32px;
+    line-height: 1;
+}
+
+.study-start-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.study-start-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-title);
+}
+
+.study-start-description {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.study-start-arrow {
+    font-size: 24px;
+    color: var(--text-muted);
+    transition: transform 0.2s, color 0.2s;
+}
+
+.study-start-card:hover .study-start-arrow {
+    transform: translateX(4px);
+    color: var(--text-primary);
+}
+
+/* 빈 카드 */
+.empty-card {
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* 반응형 */

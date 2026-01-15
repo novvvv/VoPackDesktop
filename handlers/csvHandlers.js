@@ -73,6 +73,50 @@ function setupCSVHandlers() {
       return { success: false, error: error.message };
     }
   });
+
+  // CSV 파일 저장 경로 선택 다이얼로그
+  ipcMain.handle('csv:selectSavePath', async (event, defaultFileName) => {
+    const result = await dialog.showSaveDialog({
+      defaultPath: defaultFileName || 'pack.csv',
+      filters: [
+        { name: 'CSV Files', extensions: ['csv'] },
+        { name: 'All Files', extensions: ['*'] }
+      ]
+    });
+
+    if (result.canceled) {
+      return null;
+    }
+
+    return result.filePath;
+  });
+
+  // CSV 파일 생성 및 연결
+  ipcMain.handle('csv:generateAndConnect', async (event, packId, csvPath) => {
+    try {
+      const pack = Pack.getById(packId);
+      if (!pack) {
+        return { success: false, error: 'Pack을 찾을 수 없습니다.' };
+      }
+
+      // CSV 파일 생성
+      await csvSyncService.generateCSVFile(packId, csvPath);
+      
+      // 기존 CSV 감시가 있으면 중지
+      csvSyncService.unwatchCSVFile(packId);
+      
+      // DB에 CSV 경로 저장
+      Pack.setCSVPath(packId, csvPath);
+      
+      // 새 파일 감시 시작
+      csvSyncService.watchCSVFile(csvPath, packId);
+      
+      return { success: true, packId, csvPath };
+    } catch (error) {
+      console.error('CSV 파일 생성 실패:', error);
+      return { success: false, error: error.message };
+    }
+  });
 }
 
 module.exports = setupCSVHandlers;

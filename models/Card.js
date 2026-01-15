@@ -1,4 +1,5 @@
 const db = require('../database/db');
+const sm2Service = require('../services/sm2Service');
 
 class Card {
   // 특정 팩의 모든 카드 조회
@@ -39,6 +40,82 @@ class Card {
   // 카드 삭제
   static delete(id) {
     return db.prepare('DELETE FROM cards WHERE id = ?').run(id);
+  }
+
+  // 카드 복습 처리 (SM2 알고리즘 적용)
+  static review(cardId, quality) {
+    
+    // 카드 조회
+    const card = this.getById(cardId);
+
+    if (!card) {
+      throw new Error('Card not found');
+    }
+
+    // SM2 알고리즘으로 복습 결과 계산
+    const sm2Result = sm2Service.calculateSM2(card, quality);
+
+    // 데이터베이스 업데이트
+    db.prepare(`
+      UPDATE cards 
+      SET interval = ?,
+          ease_factor = ?,
+          repetitions = ?,
+          last_reviewed_at = ?,
+          next_review_at = ?,
+          quality = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(
+      sm2Result.interval,
+      sm2Result.ease_factor,
+      sm2Result.repetitions,
+      sm2Result.last_reviewed_at,
+      sm2Result.next_review_at,
+      sm2Result.quality,
+      cardId
+    );
+
+    return this.getById(cardId);
+  }
+
+  // 특정 팩의 복습할 카드 목록 조회
+  static getDueCards(packId) {
+    const cards = this.getByPackId(packId);
+    return cards.filter(card => sm2Service.isDueForReview(card));
+  }
+
+  // 특정 덱의 모든 복습할 카드 목록 조회
+  static getDueCardsByDeckId(deckId) {
+    // packs 테이블에서 deck_id로 팩 목록 조회
+    const packs = db.prepare(`
+      SELECT id FROM packs WHERE deck_id = ?
+    `).all(deckId);
+
+    // 각 팩의 복습할 카드들을 수집
+    const dueCards = [];
+    for (const pack of packs) {
+      const cards = this.getDueCards(pack.id);
+      dueCards.push(...cards);
+    }
+
+    return dueCards;
+  }
+
+  // 모든 카드의 SM2 학습 데이터 초기화
+  static resetAll() {
+    const result = db.prepare(`
+      UPDATE cards 
+      SET interval = 1,
+          ease_factor = 2.5,
+          repetitions = 0,
+          last_reviewed_at = NULL,
+          next_review_at = NULL,
+          quality = NULL,
+          updated_at = CURRENT_TIMESTAMP
+    `).run();
+    
+    return result.changes; // 초기화된 카드 수 반환
   }
 }
 

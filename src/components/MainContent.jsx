@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { formatDate } from '../utils';
+import { formatDate, formatNextReviewTime } from '../utils';
 import CardAddModal from './CardAddModal';
 import CardEditModal from './CardEditModal';
 import PackAddModal from './PackAddModal';
 import PackEditModal from './PackEditModal';
 import { packAPI, cardAPI } from '../api';
 
-function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToPacks, onCardAdd, onCardUpdate, onCardDelete, onPackAdd, onPackUpdate, onPackDelete, onCSVConnect, onCSVDisconnect }) {
+function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToPacks, onCardAdd, onCardUpdate, onCardDelete, onPackAdd, onPackUpdate, onPackDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh }) {
   const [showCardAddModal, setShowCardAddModal] = useState(false);
   const [showCardEditModal, setShowCardEditModal] = useState(false);
   const [selectedCardForEdit, setSelectedCardForEdit] = useState(null);
@@ -143,6 +143,7 @@ function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToP
           onDelete={onPackDelete}
           onCSVConnect={onCSVConnect}
           onCSVDisconnect={onCSVDisconnect}
+          onCSVRefresh={onCSVRefresh}
         />
       )}
     </div>
@@ -254,6 +255,12 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 <td>
                   <div className="date-cell-wrapper">
                     <span className="date-text">{formatDate(card.created_at)}</span>
+                    <span className="review-date-text">
+                      <> / {formatNextReviewTime(card.next_review_at)}</>
+                      {card.ease_factor && (
+                        <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
+                      )}
+                    </span>
                     <span 
                       className="menu-icon"
                       onClick={(e) => {
@@ -279,6 +286,12 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 <td>
                   <div className="date-cell-wrapper">
                     <span className="date-text">{formatDate(card.created_at)}</span>
+                    <span className="review-date-text">
+                      <> / {formatNextReviewTime(card.next_review_at)}</>
+                      {card.ease_factor && (
+                        <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
+                      )}
+                    </span>
                     <span 
                       className="menu-icon"
                       onClick={(e) => {

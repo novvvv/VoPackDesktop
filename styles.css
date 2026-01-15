@@ -569,12 +569,89 @@ body {
 
 .modal-footer {
     display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 20px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
     border-top: 1px solid var(--border-color);
 }
 
+.modal-footer-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* 통일된 버튼 스타일 */
+.modal-btn-primary {
+    background: var(--accent-primary);
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: white;
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 80px;
+}
+
+.modal-btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.modal-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.modal-btn-secondary {
+    background: none;
+    border: 1px solid var(--border-color);
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 80px;
+}
+
+.modal-btn-secondary:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--border-color);
+}
+
+.modal-btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.modal-btn-danger {
+    background: none;
+    border: 1px solid var(--accent-danger);
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent-danger);
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 80px;
+}
+
+.modal-btn-danger:hover:not(:disabled) {
+    background: var(--accent-danger);
+    color: white;
+}
+
+.modal-btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 하위 호환성을 위한 기존 클래스명 */
 .modal-cancel-btn {
     background: none;
     border: 1px solid var(--border-color);
@@ -614,6 +691,37 @@ body {
 .modal-save-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+/* CSV 연결 섹션 스타일 */
+.csv-connect-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.csv-path-display {
+    padding: 10px 12px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    word-break: break-all;
+    line-height: 1.5;
+}
+
+.csv-path-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.csv-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 /* 사이드바 덱 아이템 스타일 */
@@ -869,7 +977,9 @@ body {
     border-radius: 12px;
     width: 560px;
     padding: 32px;
+    padding-bottom: 100px; /* Quality 버튼 공간 확보 */
     box-shadow: var(--shadow-lg);
+    margin-bottom: 80px; /* Quality 버튼 공간 확보 */
 }
 
 .flashcard-header {
@@ -1248,6 +1358,90 @@ body {
 
 .flashcard-word-btn:disabled,
 .flashcard-word-btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Quality 버튼 (SM2 알고리즘) - Fixed Bottom */
+.flashcard-quality-buttons {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 16px 24px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-color);
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+    z-index: 1000;
+}
+
+.quality-btn-group {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.quality-btn {
+    flex: 1;
+    max-width: 120px;
+    height: 44px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.quality-btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: var(--text-muted);
+}
+
+.quality-btn:active:not(:disabled) {
+    background: var(--bg-tertiary);
+    transform: scale(0.98);
+}
+
+.quality-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    background: var(--bg-tertiary);
+}
+
+/* 예상 학습 시기 스타일 */
+.review-date-text {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-left: 4px;
+    font-weight: 400;
+}
+
+/* Sidebar 자동 학습 버튼 */
+.auto-study-item {
+    margin-top: 8px;
+    cursor: pointer;
+    background: var(--accent-primary);
+    color: white;
+    font-weight: 600;
+    border-radius: 6px;
+    transition: background-color 0.2s;
+}
+
+.auto-study-item:hover {
+    background: var(--accent-hover);
+}
+
+.auto-study-text {
+    color: white;
+}
     opacity: 0.4;
     cursor: not-allowed;
     background: var(--bg-tertiary);

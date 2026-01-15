@@ -1,18 +1,14 @@
-파일구조
+File Structure
 
-src
-/renderer.jsx : React Entry Point
-/App.jsx (Main Component) : 전역 상태 관리 및 데이터 로드
-/api.js : IPC API 함수
-/utils.js : 유틸리티 함수
+<span style='background-color:#f1f8ff'>Services</span> <br>
+sm2Service.js - SM2 알고리즘 적용 코드
 
-src/components
-/Sidebar.jsx : 왼쪽 사이드바 컴포넌트
-/MainContent.jsx : 오른쪽 메인 컨텐츠 컴포넌트
+<span style='background-color:#f1f8ff'> model </span><br>
+card.js - Card Entity 관련 CRUD 메소드 <br>
+review method - 카드 복습 처리 메소드 SM2 알고리즘 기반 <br>
+**Todo** : 현재는 로컬 데이터라 상관 없지만 추후에 클라우드 연동 시 배치 업데이트 적용 <br>
+getDueCards method - 특정 팩의 복습할 카드 목록을 조회한다.
 
-style.css : Css 전역 스타일
-main.js : Electron Main Process
-
-State Flow
-App.jsx -> Sidebar (덱 목록 표시)
--> App.handleDeckSelect() -> App.loadDeckData() -> MainContent (덱 정보 + Pack Table)
+<span style='background-color:#f1f8ff'> handlers </span><br>
+... IPC Handler 정의 <br>
+cardHandlers.js

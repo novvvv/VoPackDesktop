@@ -3,6 +3,7 @@ const setupPackHandlers = require('./packHandlers');
 const setupCardHandlers = require('./cardHandlers');
 const setupCSVHandlers = require('./csvHandlers');
 const setupGalleryHandlers = require('./galleryHandlers');
+const setupSystemHandlers = require('./systemHandlers');
 
 function setupAllHandlers() {
   setupDeckHandlers();
@@ -10,6 +11,7 @@ function setupAllHandlers() {
   setupCardHandlers();
   setupCSVHandlers();
   setupGalleryHandlers();
+  setupSystemHandlers();
 }
 
 module.exports = setupAllHandlers;

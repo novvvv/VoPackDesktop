@@ -61,6 +61,12 @@ function initializeDatabase() {
       mean TEXT,
       example TEXT,
       example_mean TEXT,
+      interval INTEGER DEFAULT 1,
+      ease_factor REAL DEFAULT 2.5,
+      repetitions INTEGER DEFAULT 0,
+      last_reviewed_at DATETIME,
+      next_review_at DATETIME,
+      quality INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (pack_id) REFERENCES packs(id) ON DELETE CASCADE
@@ -136,6 +142,67 @@ function initializeDatabase() {
   try {
     db.exec(`
       ALTER TABLE cards ADD COLUMN example_mean TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  // SM2 알고리즘 필드 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN interval INTEGER DEFAULT 1
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN ease_factor REAL DEFAULT 2.5
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN repetitions INTEGER DEFAULT 0
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN last_reviewed_at DATETIME
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN next_review_at DATETIME
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN quality INTEGER
     `);
   } catch (error) {
     if (!error.message.includes('duplicate column')) {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { cardAPI } from '../api';
 
 // Pack 선택 화면
 function PackSelector({ packs, onSelectPack, onCancel }) {
@@ -74,13 +75,15 @@ function PackSelector({ packs, onSelectPack, onCancel }) {
   );
 }
 
-// 플래시카드 학습 화면
+// 플래시카드 학습 화면 (SM2 알고리즘 기반)
 function Flashcard({ cards, onExit }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showBack, setShowBack] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [showPronounce, setShowPronounce] = useState(false);
   const [showMean, setShowMean] = useState(false);
+  const [showQualityButtons, setShowQualityButtons] = useState(false);
+  const [isReviewing, setIsReviewing] = useState(false);
 
   if (cards.length === 0) {
     return (
@@ -148,7 +151,14 @@ function Flashcard({ cards, onExit }) {
   };
 
   const handleFlip = () => {
-    setShowBack(prev => !prev);
+    setShowBack(prev => {
+      const newShowBack = !prev;
+      // 뒷면을 보면 Quality 버튼 표시
+      if (newShowBack) {
+        setShowQualityButtons(true);
+      }
+      return newShowBack;
+    });
   };
 
   const handlePronounceClick = () => {
@@ -157,6 +167,38 @@ function Flashcard({ cards, onExit }) {
 
   const handleMeanClick = () => {
     setShowMean(true);
+    setShowQualityButtons(true); // 의미를 보면 Quality 버튼 표시
+  };
+
+  // Quality 선택 핸들러 (SM2 알고리즘 적용)
+  const handleQualitySelect = async (quality) => {
+    if (isReviewing) return; // 이미 처리 중이면 무시
+    
+    const currentCard = cards[currentIndex];
+    if (!currentCard) return;
+
+    setIsReviewing(true);
+    try {
+      // SM2 알고리즘으로 카드 복습 처리
+      await cardAPI.review(currentCard.id, quality);
+      
+      // 다음 카드로 이동
+      if (currentIndex < cards.length - 1) {
+        setCurrentIndex(prev => prev + 1);
+        setShowBack(false);
+        setShowPronounce(false);
+        setShowMean(false);
+        setShowQualityButtons(false);
+      } else {
+        // 마지막 카드 - 학습 완료
+        setCompleted(true);
+      }
+    } catch (error) {
+      console.error('카드 복습 처리 실패:', error);
+      alert('복습 처리 중 오류가 발생했습니다.');
+    } finally {
+      setIsReviewing(false);
+    }
   };
 
   return (
@@ -244,21 +286,65 @@ function Flashcard({ cards, onExit }) {
           </div>
         </div>
 
-        <div className="flashcard-navigation">
-          <button 
-            className="flashcard-nav-btn prev" 
-            onClick={handlePrev}
-            disabled={currentIndex === 0}
-          >
-            ← 이전
-          </button>
-          <button 
-            className="flashcard-nav-btn next" 
-            onClick={handleNext}
-          >
-            {currentIndex === cards.length - 1 ? '완료' : '다음 →'}
-          </button>
+        {/* Quality 버튼 (SM2 알고리즘) - 항상 표시 */}
+        <div className="flashcard-quality-buttons">
+          <div className="quality-btn-group">
+            <button
+              className="quality-btn quality-1"
+              onClick={() => showQualityButtons && handleQualitySelect(1)}
+              disabled={!showQualityButtons || isReviewing}
+            >
+              모름
+            </button>
+            <button
+              className="quality-btn quality-2"
+              onClick={() => showQualityButtons && handleQualitySelect(2)}
+              disabled={!showQualityButtons || isReviewing}
+            >
+              어려움
+            </button>
+            <button
+              className="quality-btn quality-3"
+              onClick={() => showQualityButtons && handleQualitySelect(3)}
+              disabled={!showQualityButtons || isReviewing}
+            >
+              정답
+            </button>
+            <button
+              className="quality-btn quality-4"
+              onClick={() => showQualityButtons && handleQualitySelect(4)}
+              disabled={!showQualityButtons || isReviewing}
+            >
+              쉬움
+            </button>
+            <button
+              className="quality-btn quality-5"
+              onClick={() => showQualityButtons && handleQualitySelect(5)}
+              disabled={!showQualityButtons || isReviewing}
+            >
+              매우쉬움
+            </button>
+          </div>
         </div>
+
+        {/* 기본 네비게이션 (Quality 버튼이 없을 때만 표시) */}
+        {!showQualityButtons && (
+          <div className="flashcard-navigation">
+            <button 
+              className="flashcard-nav-btn prev" 
+              onClick={handlePrev}
+              disabled={currentIndex === 0}
+            >
+              ← 이전
+            </button>
+            <button 
+              className="flashcard-nav-btn next" 
+              onClick={handleNext}
+            >
+              {currentIndex === cards.length - 1 ? '완료' : '다음 →'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -273,13 +359,26 @@ function StudyMode({ deck, packs, onExit, loadCardsForPacks }) {
   const handlePackSelect = async (selectedPackIds) => {
     setLoading(true);
     try {
-      const cards = await loadCardsForPacks(selectedPackIds);
+      // SM2 알고리즘: 복습할 카드만 가져오기
+      const allDueCards = [];
+      for (const packId of selectedPackIds) {
+        const dueCards = await cardAPI.getDueCards(packId);
+        allDueCards.push(...dueCards);
+      }
+      
+      if (allDueCards.length === 0) {
+        alert('선택한 Pack에 복습할 카드가 없습니다.');
+        setLoading(false);
+        return;
+      }
+      
       // 카드 셔플
-      const shuffled = [...cards].sort(() => Math.random() - 0.5);
+      const shuffled = [...allDueCards].sort(() => Math.random() - 0.5);
       setStudyCards(shuffled);
       setStudyPhase('study');
     } catch (error) {
       console.error('카드 로드 실패:', error);
+      alert('카드를 불러오는 중 오류가 발생했습니다.');
     } finally {
       setLoading(false);
     }
