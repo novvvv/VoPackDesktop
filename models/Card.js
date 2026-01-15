@@ -44,7 +44,7 @@ class Card {
 
   // 카드 복습 처리 (SM2 알고리즘 적용)
   static review(cardId, quality) {
-    
+
     // 카드 조회
     const card = this.getById(cardId);
 

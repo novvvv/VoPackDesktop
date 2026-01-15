@@ -228,6 +228,7 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
               <th>의미</th>
               <th>예문</th>
               <th>Date</th>
+              <th>복습 일자 / EF</th>
             </>
           ) : (
             <>
@@ -235,6 +236,7 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
               <th>Back</th>
               <th>Type</th>
               <th>Date</th>
+              <th>복습 일자 / EF</th>
             </>
           )}
         </tr>
@@ -255,12 +257,6 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 <td>
                   <div className="date-cell-wrapper">
                     <span className="date-text">{formatDate(card.created_at)}</span>
-                    <span className="review-date-text">
-                      <> / {formatNextReviewTime(card.next_review_at)}</>
-                      {card.ease_factor && (
-                        <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
-                      )}
-                    </span>
                     <span 
                       className="menu-icon"
                       onClick={(e) => {
@@ -272,6 +268,14 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                       ⋯
                     </span>
                   </div>
+                </td>
+                <td>
+                  <span className="review-date-text">
+                    {formatNextReviewTime(card.next_review_at)}
+                    {card.ease_factor && (
+                      <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
+                    )}
+                  </span>
                 </td>
               </>
             ) : (
@@ -286,12 +290,6 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 <td>
                   <div className="date-cell-wrapper">
                     <span className="date-text">{formatDate(card.created_at)}</span>
-                    <span className="review-date-text">
-                      <> / {formatNextReviewTime(card.next_review_at)}</>
-                      {card.ease_factor && (
-                        <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
-                      )}
-                    </span>
                     <span 
                       className="menu-icon"
                       onClick={(e) => {
@@ -303,6 +301,14 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                       ⋯
                     </span>
                   </div>
+                </td>
+                <td>
+                  <span className="review-date-text">
+                    {formatNextReviewTime(card.next_review_at)}
+                    {card.ease_factor && (
+                      <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
+                    )}
+                  </span>
                 </td>
               </>
             )}
@@ -316,9 +322,11 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
               <td></td>
               <td></td>
               <td></td>
+              <td></td>
             </>
           ) : (
             <>
+              <td></td>
               <td></td>
               <td></td>
               <td></td>

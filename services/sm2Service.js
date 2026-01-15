@@ -48,13 +48,6 @@ function calculateInterval(currentInterval, repetitions, easeFactor) {
 
 /**
  * SM2 알고리즘으로 카드 복습 결과 계산
- * 
- * @param {Object} card - 카드 객체
- * @param {number} card.interval - 현재 Interval
- * @param {number} card.ease_factor - 현재 Ease Factor
- * @param {number} card.repetitions - 현재 연속 성공 횟수
- * @param {number} quality - Quality 점수 (0-5)
- * @returns {Object} 업데이트된 카드 정보
  */
 function calculateSM2(card, quality) {
   // Quality 유효성 검사
@@ -69,12 +62,15 @@ function calculateSM2(card, quality) {
   let newInterval;
   let newRepetitions;
 
+
+  //[Case1] Quality < 3: 처음부터 다시 시작, 즉시 재복습 가능하도록 설정
   if (quality < 3) {
-    // Quality < 3: 처음부터 다시 시작, 즉시 재복습 가능하도록 설정
+    
     newInterval = 1;
     newRepetitions = 0;
-  } else {
-    // Quality ≥ 3: 정상 진행
+  } 
+  // [Case2] Quality >= 3 
+  else {
     const currentInterval = card.interval || 1;
     const currentRepetitions = card.repetitions || 0;
     
