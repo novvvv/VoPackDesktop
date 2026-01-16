@@ -286,43 +286,32 @@ function Flashcard({ cards, onExit }) {
           </div>
         </div>
 
-        {/* Quality 버튼 (SM2 알고리즘) - 항상 표시 */}
+        {/* Quality 버튼 (SM2 알고리즘 2단계) - 항상 표시 */}
         <div className="flashcard-quality-buttons">
           <div className="quality-btn-group">
+            {/* 기존 5단계 버튼 (주석처리 - 롤백용) */}
+            {/* 
+            <button className="quality-btn quality-1" onClick={() => showQualityButtons && handleQualitySelect(1)} disabled={!showQualityButtons || isReviewing}>모름</button>
+            <button className="quality-btn quality-2" onClick={() => showQualityButtons && handleQualitySelect(2)} disabled={!showQualityButtons || isReviewing}>어려움</button>
+            <button className="quality-btn quality-3" onClick={() => showQualityButtons && handleQualitySelect(3)} disabled={!showQualityButtons || isReviewing}>정답</button>
+            <button className="quality-btn quality-4" onClick={() => showQualityButtons && handleQualitySelect(4)} disabled={!showQualityButtons || isReviewing}>쉬움</button>
+            <button className="quality-btn quality-5" onClick={() => showQualityButtons && handleQualitySelect(5)} disabled={!showQualityButtons || isReviewing}>매우쉬움</button>
+            */}
+            
+            {/* 새로운 2단계 버튼 */}
             <button
-              className="quality-btn quality-1"
-              onClick={() => showQualityButtons && handleQualitySelect(1)}
+              className="quality-btn quality-wrong"
+              onClick={() => showQualityButtons && handleQualitySelect(0)}
               disabled={!showQualityButtons || isReviewing}
             >
               모름
             </button>
             <button
-              className="quality-btn quality-2"
-              onClick={() => showQualityButtons && handleQualitySelect(2)}
-              disabled={!showQualityButtons || isReviewing}
-            >
-              어려움
-            </button>
-            <button
-              className="quality-btn quality-3"
-              onClick={() => showQualityButtons && handleQualitySelect(3)}
+              className="quality-btn quality-correct"
+              onClick={() => showQualityButtons && handleQualitySelect(1)}
               disabled={!showQualityButtons || isReviewing}
             >
               정답
-            </button>
-            <button
-              className="quality-btn quality-4"
-              onClick={() => showQualityButtons && handleQualitySelect(4)}
-              disabled={!showQualityButtons || isReviewing}
-            >
-              쉬움
-            </button>
-            <button
-              className="quality-btn quality-5"
-              onClick={() => showQualityButtons && handleQualitySelect(5)}
-              disabled={!showQualityButtons || isReviewing}
-            >
-              매우쉬움
             </button>
           </div>
         </div>

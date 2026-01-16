@@ -218,5 +218,35 @@ initializeDatabase();
 const seedDatabase = require('./seed');
 seedDatabase(db);
 
+/**
+ * SM2 알고리즘 마이그레이션: Quality 5단계 → 2단계 변환
+ * 기존 quality 값 0-5를 0-1로 변환 (옵션 B: 3 이상을 정답으로)
+ * Ease Factor는 그대로 유지
+ */
+function migrateQualityTo2Step() {
+  try {
+    const result = db.prepare(`
+      UPDATE cards 
+      SET quality = CASE 
+        WHEN quality >= 3 THEN 1 
+        WHEN quality IS NOT NULL THEN 0 
+        ELSE NULL 
+      END
+      WHERE quality IS NOT NULL AND quality > 1
+    `).run();
+    
+    if (result.changes > 0) {
+      console.log(`SM2 마이그레이션: ${result.changes}개 카드의 Quality 값을 2단계로 변환했습니다.`);
+    }
+    return result.changes;
+  } catch (error) {
+    console.error('Quality 마이그레이션 중 오류:', error);
+    return 0;
+  }
+}
+
+// 앱 시작 시 한 번만 실행 (주석 처리하면 비활성화)
+// migrateQualityTo2Step();
+
 module.exports = db;
 

@@ -3,23 +3,41 @@
  * 
  * 원본 논문: Wozniak, P. (1990). "Optimization of learning"
  * 참고: docs/SM2_ALGORITHM.md
+ * 
+ * [마이그레이션 완료] 2024: 5단계 → 2단계 (정답/모름)로 단순화
+ * 참고: docs/SM2_SIMPLIFIED_2STEP.md
  */
 
-/**
- * -- Ease Factor Update Helper Method --
- */
-function updateEaseFactor(currentEF, quality) {
-  
-    // {number} currentEF - 현재 Ease Factor
-    // {number} quality - Quality 점수 (0-5)
-    // {number} 업데이트된 Ease Factor
-
+// ============================================
+// 기존 5단계 코드 (주석처리 - 롤백용)
+// ============================================
+/*
+function updateEaseFactor_5Step(currentEF, quality) {
   if (quality < 0 || quality > 5) {
     throw new Error('Quality must be between 0 and 5');
   }
-
-  // EF 계산식
   const newEF = currentEF + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+  return Math.max(newEF, 1.3);
+}
+*/
+
+/**
+ * -- Ease Factor Update Helper Method (2단계 버전) --
+ * 
+ * Quality: 0 (모름), 1 (정답)
+ * 옵션 2: 기존 SM2 공식 활용 (quality=0 → 기존 quality=2, quality=1 → 기존 quality=4)
+ */
+function updateEaseFactor(currentEF, quality) {
+  // Quality 유효성 검사 (0 또는 1만 허용)
+  if (quality !== 0 && quality !== 1) {
+    throw new Error('Quality must be 0 (모름) or 1 (정답)');
+  }
+
+  // 기존 SM2 공식 활용: quality=0 → 기존 quality=2, quality=1 → 기존 quality=4
+  const mappedQuality = quality === 0 ? 2 : 4;
+  
+  // 기존 SM2 공식 사용
+  const newEF = currentEF + (0.1 - (5 - mappedQuality) * (0.08 + (5 - mappedQuality) * 0.02));
 
   // 최소값 제한: 1.3
   return Math.max(newEF, 1.3);
@@ -46,31 +64,73 @@ function calculateInterval(currentInterval, repetitions, easeFactor) {
   }
 }
 
-/**
- * SM2 알고리즘으로 카드 복습 결과 계산
- */
-function calculateSM2(card, quality) {
-  // Quality 유효성 검사
+// ============================================
+// 기존 5단계 calculateSM2 (주석처리 - 롤백용)
+// ============================================
+/*
+function calculateSM2_5Step(card, quality) {
   if (quality < 0 || quality > 5) {
     throw new Error('Quality must be between 0 and 5');
   }
 
-  // Ease Factor 업데이트
+  let newEaseFactor = updateEaseFactor_5Step(card.ease_factor || 2.5, quality);
+  let newInterval;
+  let newRepetitions;
+
+  if (quality < 3) {
+    newInterval = 1;
+    newRepetitions = 0;
+  } else {
+    const currentInterval = card.interval || 1;
+    const currentRepetitions = card.repetitions || 0;
+    newInterval = calculateInterval(currentInterval, currentRepetitions, newEaseFactor);
+    newRepetitions = currentRepetitions + 1;
+  }
+
+  const now = new Date();
+  const nextReviewAt = new Date(now);
+  
+  if (quality < 3) {
+    // 즉시 재복습 가능
+  } else {
+    nextReviewAt.setDate(nextReviewAt.getDate() + newInterval);
+  }
+
+  return {
+    interval: newInterval,
+    ease_factor: newEaseFactor,
+    repetitions: newRepetitions,
+    last_reviewed_at: now.toISOString(),
+    next_review_at: nextReviewAt.toISOString(),
+    quality: quality,
+  };
+}
+*/
+
+/**
+ * SM2 알고리즘으로 카드 복습 결과 계산 (2단계 버전)
+ * 
+ * Quality: 0 (모름), 1 (정답)
+ */
+function calculateSM2(card, quality) {
+  // Quality 유효성 검사 (0 또는 1만 허용)
+  if (quality !== 0 && quality !== 1) {
+    throw new Error('Quality must be 0 (모름) or 1 (정답)');
+  }
+
+  // Ease Factor 업데이트 (기존 EF 값 유지하면서 업데이트)
   let newEaseFactor = updateEaseFactor(card.ease_factor || 2.5, quality);
 
   // Interval 및 Repetitions 계산
   let newInterval;
   let newRepetitions;
 
-
-  //[Case1] Quality < 3: 처음부터 다시 시작, 즉시 재복습 가능하도록 설정
-  if (quality < 3) {
-    
+  if (quality === 0) {
+    // 모름: 처음부터 다시 시작
     newInterval = 1;
     newRepetitions = 0;
-  } 
-  // [Case2] Quality >= 3 
-  else {
+  } else {
+    // 정답: 정상 진행
     const currentInterval = card.interval || 1;
     const currentRepetitions = card.repetitions || 0;
     
@@ -82,11 +142,11 @@ function calculateSM2(card, quality) {
   const now = new Date();
   const nextReviewAt = new Date(now);
   
-  if (quality < 3) {
-    // Quality < 3: 세션 종료 후 바로 복습 가능하도록 현재 시간으로 설정
+  if (quality === 0) {
+    // 모름: 세션 종료 후 바로 복습 가능하도록 현재 시간으로 설정
     // (세션 중에는 배열에 추가하지 않으므로 세션 종료 후 다시 학습하면 나옴)
   } else {
-    // Quality >= 3: interval 일 후로 설정
+    // 정답: interval 일 후로 설정
     nextReviewAt.setDate(nextReviewAt.getDate() + newInterval);
   }
 
