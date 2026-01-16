@@ -7,7 +7,11 @@
     "build": "webpack --mode production",
     "dev": "webpack --mode development --watch",
     "start": "npm run build && electron .",
-    "postinstall": "electron-rebuild"
+    "postinstall": "electron-rebuild",
+    "dist": "npm run build && electron-builder",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:linux": "npm run build && electron-builder --linux"
   },
   "keywords": [
     "electron",
@@ -21,6 +25,7 @@
     "babel-loader": "^10.0.0",
     "copy-webpack-plugin": "^13.0.1",
     "electron": "^28.0.0",
+    "electron-builder": "^24.9.1",
     "electron-rebuild": "^3.2.9",
     "html-webpack-plugin": "^5.6.5",
     "webpack": "^5.104.1",

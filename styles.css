@@ -1428,19 +1428,14 @@ body {
 .auto-study-item {
     margin-top: 8px;
     cursor: pointer;
-    background: var(--accent-primary);
-    color: white;
-    font-weight: 600;
-    border-radius: 6px;
-    transition: background-color 0.2s;
 }
 
 .auto-study-item:hover {
-    background: var(--accent-hover);
+    background: var(--bg-hover);
 }
 
 .auto-study-text {
-    color: white;
+    color: var(--text-primary);
 }
     opacity: 0.4;
     cursor: not-allowed;

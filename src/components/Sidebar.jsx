@@ -75,7 +75,7 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onLogoClic
             }
           }}
         >
-          <span className="auto-study-text">📚 자동 학습</span>
+          <span className="auto-study-text">자동 학습</span>
         </div>
       </div>
     </div>

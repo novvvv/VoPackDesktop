@@ -380,24 +380,17 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                     className="dashboard-card study-start-card" 
                     onClick={() => handleStudyStart(deck.id)}
                   >
-                    <div className="study-start-content">
-                      <div className="study-start-icon"></div>
-                      <div className="study-start-info">
-                        <div className="study-start-title">자동 학습 시작</div>
-                        <div className="study-start-description">{deck.name}</div>
-                      </div>
-                      <div className="study-start-arrow">→</div>
+                    <div className="store-content">
+                      <div className="store-title">{deck.name}</div>
+                      <div className="store-description">자동 학습 시작</div>
                     </div>
                   </div>
                 ))
               ) : (
                 <div className="dashboard-card study-start-card">
-                  <div className="study-start-content">
-                    <div className="study-start-icon">📚</div>
-                    <div className="study-start-info">
-                      <div className="study-start-title">학습 시작</div>
-                      <div className="study-start-description">덱이 없습니다</div>
-                    </div>
+                  <div className="store-content">
+                    <div className="store-title">학습 시작</div>
+                    <div className="store-description">덱이 없습니다</div>
                   </div>
                 </div>
               )}
