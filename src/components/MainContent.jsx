@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { formatDate, formatNextReviewTime } from '../utils';
 import CardAddModal from './CardAddModal';
 import CardEditModal from './CardEditModal';
@@ -217,8 +217,32 @@ function PacksTable({ packs, onPackSelect, onAddClick, onEditClick }) {
 }
 
 function CardsTable({ cards, packType, onAddClick, onEditClick }) {
+  const ITEMS_PER_PAGE = 15;
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  // 전체 페이지 수 계산
+  const totalPages = Math.max(1, Math.ceil(cards.length / ITEMS_PER_PAGE));
+  
+  // 현재 페이지에 표시할 카드 계산
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+  const currentCards = cards.slice(startIndex, endIndex);
+  
+  // 페이지 변경 핸들러
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    // 페이지 변경 시 상단으로 스크롤
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // cards가 변경되면 첫 페이지로 리셋
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [cards.length]);
+
   return (
-    <table className="packs-table">
+    <div>
+      <table className="packs-table">
       <thead>
         <tr>
           {packType === 'word' ? (
@@ -244,11 +268,11 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
         </tr>
       </thead>
       <tbody>
-        {cards.map((card, index) => (
+        {currentCards.map((card, index) => (
           <tr key={card.id}>
             {packType === 'word' ? (
               <>
-                <td>{index + 1}</td>
+                <td>{startIndex + index + 1}</td>
                 <td>
                   <div className="pack-name-wrapper">
                     <span className="pack-name">{card.word || card.front}</span>
@@ -280,7 +304,7 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
               </>
             ) : (
               <>
-                <td>{index + 1}</td>
+                <td>{startIndex + index + 1}</td>
                 <td>
                   <div className="pack-name-wrapper">
                     <span className="pack-name">{card.front}</span>
@@ -335,6 +359,32 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
         </tr>
       </tbody>
     </table>
+    
+    {/* 페이지네이션 */}
+    {totalPages > 1 && (
+      <div className="pagination">
+        <button 
+          className="pagination-btn"
+          onClick={() => handlePageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+        >
+          ← 이전
+        </button>
+        
+        <div className="pagination-info">
+          {currentPage} / {totalPages} (총 {cards.length}개)
+        </div>
+        
+        <button 
+          className="pagination-btn"
+          onClick={() => handlePageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+        >
+          다음 →
+        </button>
+      </div>
+    )}
+    </div>
   );
 }
 
