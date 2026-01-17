@@ -223,29 +223,32 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
         <tr>
           {packType === 'word' ? (
             <>
+              <th>순번</th>
               <th>단어</th>
               <th>발음</th>
               <th>의미</th>
               <th>예문</th>
               <th>Date</th>
-              <th>복습 일자 / EF</th>
+              <th>복습 일자</th>
             </>
           ) : (
             <>
+              <th>순번</th>
               <th>Front</th>
               <th>Back</th>
               <th>Type</th>
               <th>Date</th>
-              <th>복습 일자 / EF</th>
+              <th>복습 일자</th>
             </>
           )}
         </tr>
       </thead>
       <tbody>
-        {cards.map(card => (
+        {cards.map((card, index) => (
           <tr key={card.id}>
             {packType === 'word' ? (
               <>
+                <td>{index + 1}</td>
                 <td>
                   <div className="pack-name-wrapper">
                     <span className="pack-name">{card.word || card.front}</span>
@@ -272,14 +275,12 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 <td>
                   <span className="review-date-text">
                     {formatNextReviewTime(card.next_review_at)}
-                    {card.ease_factor && (
-                      <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
-                    )}
                   </span>
                 </td>
               </>
             ) : (
               <>
+                <td>{index + 1}</td>
                 <td>
                   <div className="pack-name-wrapper">
                     <span className="pack-name">{card.front}</span>
@@ -305,9 +306,6 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 <td>
                   <span className="review-date-text">
                     {formatNextReviewTime(card.next_review_at)}
-                    {card.ease_factor && (
-                      <> <span className="ease-factor-text">(EF: {card.ease_factor.toFixed(2)})</span></>
-                    )}
                   </span>
                 </td>
               </>
@@ -323,9 +321,11 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
               <td></td>
               <td></td>
               <td></td>
+              <td></td>
             </>
           ) : (
             <>
+              <td></td>
               <td></td>
               <td></td>
               <td></td>
