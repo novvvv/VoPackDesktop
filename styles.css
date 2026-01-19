@@ -105,12 +105,16 @@ body {
     text-align: center;
 }
 
-/* 우측 사이드바 학습할 단어 프로그레스바 */
+/* 우측 사이드바 프로그레스바 */
 .right-sidebar-progress {
-    padding: 16px 14px;
+    padding: 12px 14px 8px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
+}
+
+.right-sidebar-progress:first-child {
+    padding-top: 16px;
 }
 
 .progress-row {
@@ -120,43 +124,46 @@ body {
 }
 
 .progress-label {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-weight: 400;
+    font-size: 11px;
+    color: #9B9B9B;
+    font-weight: 500;
+    letter-spacing: 0.3px;
 }
 
 .progress-values {
     display: flex;
-    align-items: center;
-    font-size: 12px;
+    align-items: baseline;
+    font-size: 11px;
 }
 
 .progress-current {
-    color: var(--text-primary);
-    font-weight: 500;
+    color: #3D3D3D;
+    font-weight: 600;
+    font-size: 13px;
 }
 
 .progress-separator {
-    margin: 0 4px;
-    color: var(--text-muted);
+    margin: 0 2px;
+    color: #BFBFBF;
+    font-size: 10px;
 }
 
 .progress-total {
-    color: var(--text-muted);
-    opacity: 0.5;
+    color: #BFBFBF;
     font-weight: 400;
+    font-size: 11px;
 }
 
 .progress-loading {
-    color: var(--text-muted);
-    font-size: 11px;
+    color: #BFBFBF;
+    font-size: 10px;
 }
 
 .progress-bar-container {
     position: relative;
     width: 100%;
-    height: 20px;
-    background: var(--bg-tertiary);
+    height: 18px;
+    background: #E8E5E0;
     border-radius: 4px;
     overflow: hidden;
 }
@@ -167,7 +174,57 @@ body {
     left: 0;
     height: 100%;
     background: #443c3c;
+    border-radius: 4px;
     transition: width 0.3s ease;
+}
+
+/* 우측 사이드바 구분선 */
+.right-sidebar-divider {
+    width: 100%;
+    height: 1px;
+    background: #ECEAE6;
+    margin: 8px 0;
+}
+
+/* 우측 사이드바 배너 섹션 */
+.right-sidebar-banners {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 14px 12px;
+}
+
+.right-sidebar-banner {
+    width: 100%;
+    height: 56px;
+    background: #F5F3F0;
+    border: 1px solid #ECEAE6;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.right-sidebar-banner:hover {
+    background: #E8E5E0;
+    border-color: #D4D1CC;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.banner-icon {
+    font-size: 24px;
+    line-height: 1;
+}
+
+.banner-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: #3D3D3D;
+    flex: 1;
 }
 
 .sidebar-header {
