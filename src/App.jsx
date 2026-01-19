@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { deckAPI, packAPI, cardAPI, csvAPI } from './api';
 import { formatDate } from './utils';
 import Sidebar from './components/Sidebar';
+import RightSidebar from './components/RightSidebar';
 import MainContent from './components/MainContent';
 import StudyMode from './components/StudyMode';
 import Dashboard from './components/Dashboard';
@@ -138,16 +139,8 @@ function App() {
   }
 
   // [method::handler] handleStartStudy : 학습 시작 핸들러
-  async function handleStartStudy(deckId) {
-    try {
-      const deck = await deckAPI.getById(deckId);
-      const packsData = await packAPI.getByDeckId(deckId);
-      setStudyDeckId(deckId);
-      setStudyPacks(packsData);
-      setIsStudyMode(true);
-    } catch (error) {
-      console.error('학습 모드 초기화 실패:', error);
-    }
+  function handleStartStudy() {
+    setIsStudyMode(true);
   }
 
   // [method::handler] handleExitStudy : 학습 종료 핸들러
@@ -422,12 +415,11 @@ function App() {
       )}
       {isStudyMode && (
         <StudyMode 
-          deck={decks.find(d => d.id === studyDeckId)}
-          packs={studyPacks}
+          decks={decks}
           onExit={handleExitStudy}
-          loadCardsForPacks={loadCardsForPacks}
         />
       )}
+      <RightSidebar decks={decks} />
       
       {showDeckEditModal && selectedDeckForEdit && (
         <DeckEditModal

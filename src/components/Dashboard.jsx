@@ -205,10 +205,10 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
 
   return (
     <div className="dashboard">
-      <div className="dashboard-header">
+      {/* <div className="dashboard-header">
         <h1 className="dashboard-title">Overview</h1>
-        {/* <p className="dashboard-subtitle">오늘도 꾸준히 학습해보세요</p> */}
-      </div>
+        <p className="dashboard-subtitle">오늘도 꾸준히 학습해보세요</p>
+      </div> */}
 
       <div 
         className="dashboard-slider-container"
@@ -228,7 +228,7 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
           <div className="dashboard-slide">
             <div className="dashboard-grid">
               {/* 사용자 프로필 카드 */}
-              <div className="dashboard-card profile-card">
+              {/* <div className="dashboard-card profile-card">
                 <div className="profile-avatar"></div>
                 <div className="profile-info">
                   <h3 className="profile-name">{dummyUserData.name}</h3>
@@ -237,25 +237,25 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                 <div className="profile-streak">
                   <span className="streak-count">{dummyUserData.streak}일 연속</span>
                 </div>
-              </div>
+              </div> */}
 
               {/* 통계 카드들 */}
-              <div className="dashboard-card stat-card">
+              {/* <div className="dashboard-card stat-card">
                 <div className="stat-content">
                   <div className="stat-value">{dummyUserData.totalCards}</div>
                   <div className="stat-label">전체 카드</div>
                 </div>
-              </div>
+              </div> */}
 
-              <div className="dashboard-card stat-card">
+              {/* <div className="dashboard-card stat-card">
                 <div className="stat-content">
                   <div className="stat-value">{dummyUserData.reviewedToday}</div>
                   <div className="stat-label">오늘 학습</div>
                 </div>
-              </div>
+              </div> */}
 
               {/* 주간 학습 그래프 */}
-              <div className="dashboard-card chart-card">
+              {/* <div className="dashboard-card chart-card">
                 <h3 className="card-title">주간 학습 현황</h3>
                 <div className="chart-container">
                   {dummyWeeklyData.map((data, idx) => (
@@ -272,14 +272,13 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                     </div>
                   ))}
                 </div>
-              </div>
+              </div> */}
 
               {/* GitHub 스타일 학습 기록 (축소 버전) */}
-              <div className="dashboard-card contribution-card">
+              {/* <div className="dashboard-card contribution-card">
                 <h3 className="card-title">학습 기록</h3>
                 <div className="contribution-container">
                   <div className="contribution-graph">
-                    {/* 12주 x 7일 그리드 */}
                     {Array.from({ length: 12 }, (_, weekIdx) => (
                       <div key={weekIdx} className="contribution-week">
                         {Array.from({ length: 7 }, (_, dayIdx) => {
@@ -308,10 +307,10 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                     <span className="legend-text">More</span>
                   </div>
                 </div>
-              </div>
+              </div> */}
 
               {/* 갤러리 1 - 최근학습/주간학습과 같은 높이 */}
-              <div className="dashboard-card gallery-card-large">
+              {/* <div className="dashboard-card gallery-card-large">
                 <div className="gallery-single" onClick={handleSelectImage}>
                   {gallery1Image ? (
                     <img src={gallery1Image} alt="Gallery 1" className="gallery-image" />
@@ -321,39 +320,39 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                     </div>
                   )}
                 </div>
-              </div>
+              </div> */}
 
               {/* 현재 시각 */}
-              <div className="dashboard-card time-card">
+              {/* <div className="dashboard-card time-card">
                 <div className="time-display">
                   <div className="time-value">{formatTime(currentTime)}</div>
                   <div className="time-date">{formatDate(currentTime)}</div>
                 </div>
-              </div>
+              </div> */}
 
               {/* 상점 */}
-              <div className="dashboard-card store-card" onClick={onStoreClick}>
+              {/* <div className="dashboard-card store-card" onClick={onStoreClick}>
                 <div className="store-content">
                   <div className="store-title">상점</div>
                   <div className="store-description">새로운 덱과 테마를 둘러보세요</div>
                 </div>
-              </div>
+              </div> */}
 
               {/* 설정 */}
-              <div className="dashboard-card settings-card" onClick={onSettingsClick}>
+              {/* <div className="dashboard-card settings-card" onClick={onSettingsClick}>
                 <div className="store-content">
                   <div className="store-title">설정</div>
                   <div className="store-description">앱 설정을 변경하세요</div>
                 </div>
-              </div>
+              </div> */}
 
               {/* 다크모드 토글 */}
-              <div className="dashboard-card theme-toggle-card" onClick={onThemeToggle}>
+              {/* <div className="dashboard-card theme-toggle-card" onClick={onThemeToggle}>
                 <div className="theme-toggle-content">
                   <div className="theme-toggle-icon">{isDarkMode ? '☀' : '☽'}</div>
                   <div className="theme-toggle-label">{isDarkMode ? '라이트 모드' : '다크 모드'}</div>
                 </div>
-              </div>
+              </div> */}
             </div>
           </div>
 
@@ -361,7 +360,7 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
           <div className="dashboard-slide">
             <div className="dashboard-grid">
               {/* 작성자 블로그 바로가기 */}
-              <div className="dashboard-card blog-card" onClick={handleOpenBlog}>
+              {/* <div className="dashboard-card blog-card" onClick={handleOpenBlog}>
                 <div className="blog-content">
                   <div className="blog-icon"></div>
                   <div className="blog-info">
@@ -370,10 +369,10 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                   </div>
                   <div className="blog-arrow">→</div>
                 </div>
-              </div>
+              </div> */}
 
               {/* 학습 시작 */}
-              {decks && decks.length > 0 ? (
+              {/* {decks && decks.length > 0 ? (
                 decks.map(deck => (
                   <div 
                     key={deck.id} 
@@ -393,28 +392,28 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
                     <div className="store-description">덱이 없습니다</div>
                   </div>
                 </div>
-              )}
+              )} */}
 
               {/* 빈 카드들로 레이아웃 채우기 */}
-              {Array.from({ length: 6 }).map((_, idx) => (
+              {/* {Array.from({ length: 6 }).map((_, idx) => (
                 <div key={`empty-${idx}`} className="dashboard-card empty-card"></div>
-              ))}
+              ))} */}
             </div>
           </div>
 
           {/* 슬라이드 3: 빈 화면 */}
           <div className="dashboard-slide">
             <div className="dashboard-grid">
-              {Array.from({ length: 8 }).map((_, idx) => (
+              {/* {Array.from({ length: 8 }).map((_, idx) => (
                 <div key={`empty-${idx}`} className="dashboard-card empty-card"></div>
-              ))}
+              ))} */}
             </div>
           </div>
         </div>
       </div>
 
       {/* 인디케이터 */}
-      <div className="dashboard-indicators">
+      {/* <div className="dashboard-indicators">
         {[0, 1, 2].map((index) => (
           <button
             key={index}
@@ -423,7 +422,7 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
             aria-label={`슬라이드 ${index + 1}`}
           />
         ))}
-      </div>
+      </div> */}
     </div>
   );
 }

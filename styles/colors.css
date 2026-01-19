@@ -1,0 +1,33 @@
+/* ===== Color Variables ===== */
+/* 재사용 가능한 색상 변수 정의 */
+
+:root {
+    /* 배경 색상 - 연한 미니멀 베이지 */
+    --bg-primary: #FAF9F7;        /* 메인보드 (가운데) - 거의 흰색 */
+    --bg-secondary: #F5F3F0;      /* 사이드바 (양쪽) - 약간 어두운 베이지 */
+    --bg-tertiary: #F0EEEB;       /* 보조 배경 */
+    --bg-hover: #ECEAE6;          /* 호버 배경 */
+    --bg-card: #FFFFFF;           /* 카드 배경 */
+    
+    /* 테두리 색상 - 미니멀하게 */
+    --border-color: #ECEAE6;      /* 기본 테두리 - 연하게 */
+    --border-light: #F0EEEB;      /* 연한 테두리 */
+    
+    /* 텍스트 색상 - 부드러운 다크 */
+    --text-primary: #3D3D3D;      /* 기본 텍스트 */
+    --text-secondary: #6B6B6B;    /* 보조 텍스트 */
+    --text-muted: #9B9B9B;        /* 연한 텍스트 */
+    --text-title: #2D2D2D;        /* 제목 텍스트 */
+    
+    /* 강조 색상 */
+    --accent-primary: #2383e2;     /* 기본 강조 */
+    --accent-hover: #1a6bb8;      /* 호버 강조 */
+    --accent-success: #00c853;     /* 성공 */
+    --accent-warning: #ff9500;     /* 경고 */
+    --accent-danger: #eb5757;       /* 위험 */
+    
+    /* 그림자 */
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+}

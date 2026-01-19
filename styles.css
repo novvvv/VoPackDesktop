@@ -1,30 +1,9 @@
+/* colors.css는 index.html에서 직접 로드됨 */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-}
-
-/* ===== CSS Variables (Light Mode) ===== */
-:root {
-    --bg-primary: #ffffff;
-    --bg-secondary: #f7f6f3;
-    --bg-tertiary: #fafafa;
-    --bg-hover: #e9e9e7;
-    --bg-card: #ffffff;
-    --border-color: #e9e9e7;
-    --border-light: #f7f6f3;
-    --text-primary: #37352f;
-    --text-secondary: #6b6b6b;
-    --text-muted: #787774;
-    --text-title: #1a1a1a;
-    --accent-primary: #2383e2;
-    --accent-hover: #1a6bb8;
-    --accent-success: #00c853;
-    --accent-warning: #ff9500;
-    --accent-danger: #eb5757;
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 /* ===== Dark Mode ===== */
@@ -52,12 +31,11 @@
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    background: var(--bg-primary);
-    color: var(--text-primary);
+    background: #FAF9F7;
+    color: #3D3D3D;
     display: flex;
     height: 100vh;
     overflow: hidden;
-    transition: background-color 0.2s, color 0.2s;
 }
 
 #root {
@@ -69,12 +47,127 @@ body {
 /* 왼쪽 사이드바 */
 .sidebar {
     width: 280px;
-    background: var(--bg-secondary);
-    border-right: 1px solid var(--border-color);
+    background: #F5F3F0;
+    border-right: 1px solid #ECEAE6;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    transition: background-color 0.2s, border-color 0.2s;
+}
+
+/* 우측 사이드바 */
+.sidebar.right-sidebar {
+    border-right: none;
+    border-left: 1px solid #ECEAE6;
+}
+
+/* 우측 사이드바 프로필 이미지 */
+.right-sidebar-profile {
+    width: 100%;
+    height: 112px; /* 280px / 2.5 = 112px (1:2.5 비율) */
+    margin: 0;
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg-tertiary);
+    transition: background-color 0.15s;
+}
+
+.right-sidebar-profile:hover {
+    background: var(--bg-hover);
+}
+
+.right-sidebar-profile-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.right-sidebar-profile-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-muted);
+}
+
+.right-sidebar-profile-plus {
+    font-size: 24px;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.right-sidebar-profile-text {
+    font-size: 12px;
+    text-align: center;
+}
+
+/* 우측 사이드바 학습할 단어 프로그레스바 */
+.right-sidebar-progress {
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.progress-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 400;
+}
+
+.progress-values {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+}
+
+.progress-current {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.progress-separator {
+    margin: 0 4px;
+    color: var(--text-muted);
+}
+
+.progress-total {
+    color: var(--text-muted);
+    opacity: 0.5;
+    font-weight: 400;
+}
+
+.progress-loading {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.progress-bar-container {
+    position: relative;
+    width: 100%;
+    height: 20px;
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: #443c3c;
+    transition: width 0.3s ease;
 }
 
 .sidebar-header {
@@ -167,9 +260,8 @@ body {
     flex: 1;
     display: flex;
     flex-direction: column;
-    background: var(--bg-primary);
+    background: #FAF9F7;
     overflow-y: auto;
-    transition: background-color 0.2s;
 }
 
 .content-header {
@@ -1006,6 +1098,187 @@ body {
 .study-start-btn:disabled {
     background: #d3d3d3;
     cursor: not-allowed;
+}
+
+/* Deck/Pack 선택 컨테이너 (자동 학습) */
+.study-selector-container {
+    background: var(--bg-card);
+    border-radius: 12px;
+    width: 500px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+}
+
+.study-summary {
+    text-align: center;
+    padding: 32px 20px 24px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.study-summary-count {
+    font-size: 64px;
+    font-weight: 700;
+    color: var(--accent-primary);
+    line-height: 1;
+}
+
+.study-summary-label {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 8px;
+}
+
+.study-start-btn-large {
+    margin: 16px 20px;
+    padding: 14px 24px;
+    background: var(--accent-primary);
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: white;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.study-start-btn-large:hover:not(:disabled) {
+    background: var(--accent-hover);
+}
+
+.study-start-btn-large:disabled {
+    background: var(--bg-tertiary);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+.study-deck-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 20px 16px;
+    max-height: 400px;
+}
+
+.study-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 8px;
+}
+
+.study-select-actions-inline {
+    display: flex;
+    gap: 8px;
+}
+
+.study-select-btn-small {
+    background: none;
+    border: none;
+    padding: 2px 6px;
+    font-size: 11px;
+    color: var(--accent-primary);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.study-select-btn-small:hover {
+    text-decoration: underline;
+}
+
+.study-deck-item {
+    margin-bottom: 4px;
+}
+
+.study-deck-header {
+    display: flex;
+    align-items: center;
+    padding: 10px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.study-deck-header:hover {
+    background: var(--bg-hover);
+}
+
+.study-deck-header.expanded {
+    background: var(--bg-tertiary);
+}
+
+.study-deck-toggle {
+    width: 16px;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-right: 8px;
+}
+
+.study-deck-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    flex: 1;
+}
+
+.study-deck-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: 8px;
+}
+
+.study-pack-list-nested {
+    margin-left: 24px;
+    padding: 4px 0;
+    border-left: 2px solid var(--border-light);
+}
+
+.study-pack-item-nested {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    margin: 2px 0;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.1s;
+}
+
+.study-pack-item-nested:hover {
+    background: var(--bg-hover);
+}
+
+.study-pack-item-nested input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-right: 10px;
+    cursor: pointer;
+    accent-color: var(--accent-primary);
+}
+
+.study-pack-due-count {
+    font-size: 12px;
+    color: var(--accent-primary);
+    margin-left: auto;
+    font-weight: 500;
+}
+
+.study-loading-inline {
+    padding: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.study-empty-inline {
+    padding: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
 }
 
 /* 플래시카드 컨테이너 */
