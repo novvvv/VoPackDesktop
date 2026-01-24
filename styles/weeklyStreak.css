@@ -1,0 +1,74 @@
+/* ===== 주간 Streak UI ===== */
+
+.weekly-streak-container {
+    padding: 12px 14px;
+}
+
+.weekly-streak-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.weekly-streak-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.streak-count-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: #443c3c;
+}
+
+.week-info-text {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.weekly-streak-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.weekly-streak-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.streak-day-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.streak-day-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 3px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-light);
+    transition: all 0.2s ease;
+}
+
+.weekly-streak-day.completed .streak-day-box {
+    background: #443c3c;
+    border-color: #443c3c;
+}
+
+.weekly-streak-day.completed .streak-day-label {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.weekly-streak-day:hover .streak-day-box {
+    transform: scale(1.05);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}

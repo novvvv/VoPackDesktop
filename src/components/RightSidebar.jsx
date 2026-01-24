@@ -15,6 +15,43 @@ function RightSidebar({ decks, refreshTrigger }) {
   const [isEditingGoal, setIsEditingGoal] = useState(false); // 목표값 편집 모드
   const [goalInputValue, setGoalInputValue] = useState(''); // 편집 중인 목표값
 
+  // 주간 streak 더미 데이터 (7일: 월~일)
+  const [weeklyStreak] = useState([
+    { day: '월', date: 1, completed: true },
+    { day: '화', date: 2, completed: true },
+    { day: '수', date: 3, completed: false },
+    { day: '목', date: 4, completed: true },
+    { day: '금', date: 5, completed: true },
+    { day: '토', date: 6, completed: false },
+    { day: '일', date: 7, completed: true },
+  ]);
+
+  // 연속 학습 일수 더미 데이터
+  const [currentStreak] = useState(5);
+
+  // 현재 주차 계산 함수
+  const getCurrentWeekInfo = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const day = now.getDate();
+
+    // 해당 월의 첫 번째 날
+    const firstDay = new Date(year, month - 1, 1);
+    // 첫 번째 날이 속한 주의 시작일 (일요일)
+    const firstDayOfWeek = firstDay.getDay();
+
+    // 현재 날짜까지의 일수
+    const daysFromStart = day - 1;
+
+    // 주차 계산: (첫 주의 남은 일수 + 현재까지의 일수) / 7 + 1
+    const weekNumber = Math.ceil((firstDayOfWeek + daysFromStart) / 7);
+
+    return { year, month, weekNumber };
+  };
+
+  const weekInfo = getCurrentWeekInfo();
+
   // 통계 계산 함수
   const calculateStats = useCallback(async () => {
     if (!decks || decks.length === 0) {
@@ -119,15 +156,38 @@ function RightSidebar({ decks, refreshTrigger }) {
   // 오늘 추가한 단어 프로그레스바
   const todayProgressPercentage = (todayAddedCount / todayGoal) * 100;
 
-  // 작성자 블로그 바로가기
-  const handleBlogClick = () => {
-    window.open('https://github.com/novvvv', '_blank'); // 추후 실제 블로그 URL로 변경
-  };
+  // 프로필 더미 데이터
+  const [userProfile] = useState({
+    name: '도이',
+    email: 'novslog@gmail.com',
+    avatar: null, // 추후 이미지 추가 가능
+  });
 
-  // 상점 바로가기
-  const handleShopClick = () => {
-    console.log('상점 바로가기 클릭');
-    // 추후 상점 기능 추가 예정
+  // 광고 데이터 (더미)
+  const [adItems] = useState([
+    {
+      id: 1,
+      type: 'blog',
+      title: '개발자 블로그',
+      description: '기술 블로그와 개발 일지',
+      url: 'https://github.com/novvvv',
+      image: null, // 추후 이미지 추가 가능
+    },
+    {
+      id: 2,
+      type: 'app',
+      title: 'VoPack Mobile',
+      description: '모바일 단어 학습 앱',
+      url: '#',
+      image: null,
+    },
+  ]);
+
+  // 광고 클릭 핸들러
+  const handleAdClick = (url) => {
+    if (url && url !== '#') {
+      window.open(url, '_blank');
+    }
   };
 
   // 목표값 편집 시작
@@ -167,21 +227,25 @@ function RightSidebar({ decks, refreshTrigger }) {
   return (
     <div className="sidebar right-sidebar">
       <div className="sidebar-section">
-        {/* 프로필 이미지 영역 */}
-        {/* <div className="right-sidebar-profile" onClick={handleSelectImage}>
-          {profileImage ? (
-            <img 
-              src={profileImage} 
-              alt="Profile" 
-              className="right-sidebar-profile-image" 
-            />
-          ) : (
-            <div className="right-sidebar-profile-placeholder">
-              <span className="right-sidebar-profile-plus">+</span>
-              <span className="right-sidebar-profile-text">프로필 이미지 추가</span>
-            </div>
-          )}
-        </div> */}
+        {/* 프로필 섹션 */}
+        <div className="profile-section">
+          <div className="profile-avatar">
+            {userProfile.avatar ? (
+              <img src={userProfile.avatar} alt={userProfile.name} />
+            ) : (
+              <div className="profile-avatar-placeholder">
+                {userProfile.name.charAt(0)}
+              </div>
+            )}
+          </div>
+          <div className="profile-info">
+            <div className="profile-name">{userProfile.name}</div>
+            <div className="profile-email">{userProfile.email}</div>
+          </div>
+        </div>
+
+        {/* 구분선 */}
+        <div className="right-sidebar-divider"></div>
 
         {/* 오늘 복습 진행률 프로그레스바 */}
         <div className="right-sidebar-progress">
@@ -269,14 +333,58 @@ function RightSidebar({ decks, refreshTrigger }) {
         {/* 구분선 */}
         <div className="right-sidebar-divider"></div>
 
-        {/* 배너 섹션 */}
-        <div className="right-sidebar-banners">
-          <div className="right-sidebar-banner" onClick={handleBlogClick}>
-            <div className="banner-icon"></div>
-            <div className="banner-text">개발자 블로그 바로가기</div>
+        {/* 주간 Streak */}
+        <div className="weekly-streak-container">
+          <div className="weekly-streak-header">
+            <div className="weekly-streak-label">주간 학습</div>
+            <div className="streak-count-text">연속 {currentStreak}일 학습중</div>
           </div>
-          <div className="right-sidebar-banner" onClick={handleShopClick}>
-            <div className="banner-text">상점</div>
+          <div className="week-info-text">
+            {weekInfo.year}년 {weekInfo.month}월 {weekInfo.weekNumber}주차
+          </div>
+          <div className="weekly-streak-grid">
+            {weeklyStreak.map((item, index) => (
+              <div
+                key={index}
+                className={`weekly-streak-day ${item.completed ? 'completed' : ''}`}
+                title={`${item.day}요일 ${item.completed ? '학습 완료' : '학습 안함'}`}
+              >
+                <div className="streak-day-label">{item.day}</div>
+                <div className="streak-day-box"></div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 구분선 */}
+        <div className="right-sidebar-divider"></div>
+
+        {/* 광고 섹션 */}
+        <div className="ad-section">
+          <div className="ad-label">추천</div>
+          <div className="ad-container">
+            {adItems.map((ad) => (
+              <div
+                key={ad.id}
+                className="ad-card"
+                onClick={() => handleAdClick(ad.url)}
+              >
+                {ad.image ? (
+                  <div className="ad-image">
+                    <img src={ad.image} alt={ad.title} />
+                  </div>
+                ) : (
+                  <div className="ad-icon-placeholder">
+                    {ad.type === 'blog' ? '📝' : '📱'}
+                  </div>
+                )}
+                <div className="ad-content">
+                  <div className="ad-title">{ad.title}</div>
+                  <div className="ad-description">{ad.description}</div>
+                </div>
+                <div className="ad-arrow">→</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

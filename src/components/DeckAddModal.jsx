@@ -29,8 +29,8 @@ function DeckAddModal({ onClose, onSave }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleCancel}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay">
+      <div className="modal-content">
         <div className="modal-header">
           <h2>새 Deck 추가</h2>
           <button className="modal-close-btn" onClick={handleCancel}>✕</button>

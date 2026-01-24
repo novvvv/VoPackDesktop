@@ -37,13 +37,13 @@ function PackAddModal({ deckId, onClose, onSave }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleCancel}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay">
+      <div className="modal-content">
         <div className="modal-header">
           <h2>Pack 추가</h2>
           <button className="modal-close-btn" onClick={handleCancel}>✕</button>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-field">
             <label htmlFor="pack-name">Pack 이름 *</label>
@@ -82,16 +82,16 @@ function PackAddModal({ deckId, onClose, onSave }) {
           </div>
 
           <div className="modal-footer">
-            <button 
-              type="button" 
-              className="modal-cancel-btn" 
+            <button
+              type="button"
+              className="modal-cancel-btn"
               onClick={handleCancel}
               disabled={isSaving}
             >
               취소
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="modal-save-btn"
               disabled={isSaving || !name.trim()}
             >
