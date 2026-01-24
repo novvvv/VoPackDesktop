@@ -165,6 +165,13 @@ body {
     gap: 2px;
 }
 
+.profile-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
 .profile-name {
     font-size: 13px;
     font-weight: 600;
@@ -173,6 +180,8 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    flex: 1;
+    min-width: 0;
 }
 
 .profile-email {
@@ -182,6 +191,39 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* 프로필 뱃지 (미니멀) */
+.profile-badge {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 6px;
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 500;
+    color: #B8860B;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.badge-icon {
+    font-size: 9px;
+    line-height: 1;
+}
+
+.badge-text {
+    font-size: 9px;
+    letter-spacing: 0.2px;
+}
+
+/* 다크모드 프로필 뱃지 */
+[data-theme="dark"] .profile-badge {
+    background: rgba(255, 215, 0, 0.2);
+    border-color: rgba(255, 215, 0, 0.4);
+    color: #FFD700;
 }
 
 /* 우측 사이드바 프로그레스바 */

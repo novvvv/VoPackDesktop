@@ -239,7 +239,13 @@ function RightSidebar({ decks, refreshTrigger }) {
             )}
           </div>
           <div className="profile-info">
-            <div className="profile-name">{userProfile.name}</div>
+            <div className="profile-name-row">
+              <div className="profile-name">{userProfile.name}</div>
+              <div className="profile-badge">
+                <span className="badge-icon">👑</span>
+                <span className="badge-text">VVIP</span>
+              </div>
+            </div>
             <div className="profile-email">{userProfile.email}</div>
           </div>
         </div>
