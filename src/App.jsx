@@ -39,6 +39,12 @@ function App() {
   const [showDeckAddModal, setShowDeckAddModal] = useState(false);
   const [selectedDeckForEdit, setSelectedDeckForEdit] = useState(null);
 
+  // RightSidebar 통계 갱신용 트리거 (카드 변경 시 +1)
+  const [statsRefreshTrigger, setStatsRefreshTrigger] = useState(0);
+  
+  // 통계 갱신 함수
+  const refreshStats = () => setStatsRefreshTrigger(prev => prev + 1);
+
   // ** 다크모드 토글 시 body에 data-theme 속성 설정 **
   useEffect(() => {
     document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
@@ -153,6 +159,8 @@ function App() {
     if (selectedPackId) {
       await loadCards(selectedPackId);
     }
+    // RightSidebar 통계 갱신
+    refreshStats();
   }
 
   // [method] loadCardsForPacks : 여러 Pack의 카드들을 한번에 로드
@@ -173,6 +181,8 @@ function App() {
       if (selectedPackId === packId) {
         await loadCards(packId);
       }
+      // RightSidebar 통계 갱신
+      refreshStats();
     } catch (error) {
       console.error('Card 추가 실패:', error);
       throw error;
@@ -201,6 +211,8 @@ function App() {
       if (selectedPackId) {
         await loadCards(selectedPackId);
       }
+      // RightSidebar 통계 갱신
+      refreshStats();
     } catch (error) {
       console.error('Card 삭제 실패:', error);
       throw error;
@@ -417,9 +429,10 @@ function App() {
         <StudyMode 
           decks={decks}
           onExit={handleExitStudy}
+          onCardReviewed={refreshStats}
         />
       )}
-      <RightSidebar decks={decks} />
+      <RightSidebar decks={decks} refreshTrigger={statsRefreshTrigger} />
       
       {showDeckEditModal && selectedDeckForEdit && (
         <DeckEditModal

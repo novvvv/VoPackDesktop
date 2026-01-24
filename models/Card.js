@@ -18,11 +18,21 @@ class Card {
 
   // 카드 생성 (Basic 타입)
   static create(packId, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null) {
+    // 로컬 시간을 SQLite DATETIME 형식(YYYY-MM-DD HH:MM:SS)으로 명시적으로 설정
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const localDateTime = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+
     const result = db.prepare(`
-      INSERT INTO cards (pack_id, front, back, card_type, word, pronounce, mean, example, example_mean) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
-    
+      INSERT INTO cards (pack_id, front, back, card_type, word, pronounce, mean, example, example_mean, created_at) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, localDateTime);
+
     return this.getById(result.lastInsertRowid);
   }
 
@@ -33,7 +43,7 @@ class Card {
       SET front = ?, back = ?, card_type = ?, word = ?, pronounce = ?, mean = ?, example = ?, example_mean = ?, updated_at = CURRENT_TIMESTAMP 
       WHERE id = ?
     `).run(front, back, cardType, word, pronounce, mean, example, exampleMean, id);
-    
+
     return this.getById(id);
   }
 
@@ -114,7 +124,7 @@ class Card {
           quality = NULL,
           updated_at = CURRENT_TIMESTAMP
     `).run();
-    
+
     return result.changes; // 초기화된 카드 수 반환
   }
 }
