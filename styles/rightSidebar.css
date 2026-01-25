@@ -1,0 +1,302 @@
+/* RightSidebar 컴포넌트 스타일 */
+
+/* 우측 사이드바 기본 */
+.sidebar.right-sidebar {
+    border-right: none;
+    border-left: 1px solid #ECEAE6;
+}
+
+/* 프로필 섹션 (미니멀) */
+.profile-section {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+}
+
+.profile-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-tertiary);
+}
+
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--bg-tertiary);
+}
+
+.profile-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.profile-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.profile-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-email {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 프로필 뱃지 (미니멀) */
+.profile-badge {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 6px;
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 8px;
+    font-size: 9px;
+    font-weight: 500;
+    color: #B8860B;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.badge-icon {
+    font-size: 9px;
+    line-height: 1;
+}
+
+.badge-text {
+    font-size: 9px;
+    letter-spacing: 0.2px;
+}
+
+/* 다크모드 프로필 뱃지 */
+[data-theme="dark"] .profile-badge {
+    background: rgba(255, 215, 0, 0.2);
+    border-color: rgba(255, 215, 0, 0.4);
+    color: #FFD700;
+}
+
+/* 우측 사이드바 프로그레스바 */
+.right-sidebar-progress {
+    padding: 12px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.right-sidebar-progress:first-child {
+    padding-top: 16px;
+}
+
+.progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.progress-label {
+    font-size: 11px;
+    color: #9B9B9B;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+}
+
+.progress-values {
+    display: flex;
+    align-items: baseline;
+    font-size: 11px;
+}
+
+.progress-current {
+    color: #3D3D3D;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.progress-separator {
+    margin: 0 2px;
+    color: #BFBFBF;
+    font-size: 10px;
+}
+
+.progress-total {
+    color: #BFBFBF;
+    font-weight: 400;
+    font-size: 11px;
+}
+
+.progress-loading {
+    color: #BFBFBF;
+    font-size: 10px;
+}
+
+.progress-bar-container {
+    position: relative;
+    width: 100%;
+    height: 18px;
+    background: #E8E5E0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: #443c3c;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+/* 우측 사이드바 구분선 */
+.right-sidebar-divider {
+    width: 100%;
+    height: 1px;
+    background: #ECEAE6;
+    margin: 8px 0;
+}
+
+/* 추천 섹션 (미니멀) */
+.recommend-section {
+    padding: 12px 14px;
+}
+
+.recommend-label {
+    font-size: 9px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.recommend-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.recommend-card {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: auto;
+}
+
+.recommend-card:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-color);
+}
+
+.recommend-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.recommend-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recommend-description {
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.recommend-arrow {
+    font-size: 12px;
+    color: var(--text-muted);
+    opacity: 0.4;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+    margin-left: 8px;
+}
+
+.recommend-card:hover .recommend-arrow {
+    opacity: 0.7;
+    transform: translateX(1px);
+}
+
+/* 멤버십 카드 스타일 */
+.recommend-card.membership-card {
+    border-color: rgba(255, 215, 0, 0.2);
+    background: rgba(255, 215, 0, 0.03);
+}
+
+.recommend-card.membership-card:hover {
+    border-color: rgba(255, 215, 0, 0.4);
+    background: rgba(255, 215, 0, 0.06);
+}
+
+.recommend-card.membership-card .recommend-title {
+    color: #B8860B;
+    font-weight: 600;
+}
+
+[data-theme="dark"] .recommend-card.membership-card {
+    border-color: rgba(255, 215, 0, 0.3);
+    background: rgba(255, 215, 0, 0.05);
+}
+
+[data-theme="dark"] .recommend-card.membership-card:hover {
+    border-color: rgba(255, 215, 0, 0.5);
+    background: rgba(255, 215, 0, 0.08);
+}
+
+[data-theme="dark"] .recommend-card.membership-card .recommend-title {
+    color: #FFD700;
+}

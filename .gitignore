@@ -5,6 +5,9 @@ package-lock.json
 # Build output
 dist/
 
+# Documentation
+docs/
+
 # OS files
 .DS_Store
 Thumbs.db

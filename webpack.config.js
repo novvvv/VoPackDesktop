@@ -35,6 +35,7 @@ module.exports = {
         { from: 'styles/csvStatus.css', to: 'styles/csvStatus.css' },
         { from: 'styles/dashboard.css', to: 'styles/dashboard.css' },
         { from: 'styles/weeklyStreak.css', to: 'styles/weeklyStreak.css' },
+        { from: 'styles/rightSidebar.css', to: 'styles/rightSidebar.css' },
         { from: 'assets', to: 'assets', noErrorOnMissing: true }
       ]
     })

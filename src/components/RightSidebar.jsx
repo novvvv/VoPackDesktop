@@ -163,15 +163,14 @@ function RightSidebar({ decks, refreshTrigger }) {
     avatar: null, // 추후 이미지 추가 가능
   });
 
-  // 광고 데이터 (더미)
-  const [adItems] = useState([
+  // 추천 항목 데이터
+  const [recommendItems] = useState([
     {
       id: 1,
       type: 'blog',
       title: '개발자 블로그',
       description: '기술 블로그와 개발 일지',
       url: 'https://github.com/novvvv',
-      image: null, // 추후 이미지 추가 가능
     },
     {
       id: 2,
@@ -179,14 +178,24 @@ function RightSidebar({ decks, refreshTrigger }) {
       title: 'VoPack Mobile',
       description: '모바일 단어 학습 앱',
       url: '#',
-      image: null,
+    },
+    {
+      id: 3,
+      type: 'membership',
+      title: 'Premium 멤버십',
+      description: '실시간 동기화 및 고급 기능',
+      url: '#',
+      isMembership: true,
     },
   ]);
 
-  // 광고 클릭 핸들러
-  const handleAdClick = (url) => {
-    if (url && url !== '#') {
-      window.open(url, '_blank');
+  // 추천 항목 클릭 핸들러
+  const handleRecommendClick = (item) => {
+    if (item.url && item.url !== '#') {
+      window.open(item.url, '_blank');
+    } else if (item.isMembership) {
+      // 멤버십 페이지로 이동 또는 모달 열기
+      console.log('멤버십 페이지로 이동');
     }
   };
 
@@ -365,30 +374,21 @@ function RightSidebar({ decks, refreshTrigger }) {
         {/* 구분선 */}
         <div className="right-sidebar-divider"></div>
 
-        {/* 광고 섹션 */}
-        <div className="ad-section">
-          <div className="ad-label">추천</div>
-          <div className="ad-container">
-            {adItems.map((ad) => (
+        {/* 추천 섹션 */}
+        <div className="recommend-section">
+          <div className="recommend-label">추천</div>
+          <div className="recommend-container">
+            {recommendItems.map((item) => (
               <div
-                key={ad.id}
-                className="ad-card"
-                onClick={() => handleAdClick(ad.url)}
+                key={item.id}
+                className={`recommend-card ${item.isMembership ? 'membership-card' : ''}`}
+                onClick={() => handleRecommendClick(item)}
               >
-                {ad.image ? (
-                  <div className="ad-image">
-                    <img src={ad.image} alt={ad.title} />
-                  </div>
-                ) : (
-                  <div className="ad-icon-placeholder">
-                    {ad.type === 'blog' ? '📝' : '📱'}
-                  </div>
-                )}
-                <div className="ad-content">
-                  <div className="ad-title">{ad.title}</div>
-                  <div className="ad-description">{ad.description}</div>
+                <div className="recommend-content">
+                  <div className="recommend-title">{item.title}</div>
+                  <div className="recommend-description">{item.description}</div>
                 </div>
-                <div className="ad-arrow">→</div>
+                <div className="recommend-arrow">→</div>
               </div>
             ))}
           </div>
