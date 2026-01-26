@@ -37,7 +37,7 @@ function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToP
             <span className="breadcrumb-item clickable" onClick={onBackToPacks}>
               {deck.name}
             </span>
-            <span className="breadcrumb-separator">/</span>
+            <span className="breadcrumb-separator">{'>'}</span>
             <span className="breadcrumb-item current">
               {selectedPack.name}
             </span>

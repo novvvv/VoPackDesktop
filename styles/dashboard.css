@@ -37,6 +37,159 @@
     box-sizing: border-box;
 }
 
+/* 주간 차트 카드 (선그래프) */
+.weekly-chart-card {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 통계 카드 (시간 + 총 단어) */
+.stats-card {
+    grid-column: span 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.stats-time {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stats-time .time-value {
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--text-title);
+    letter-spacing: -1px;
+    line-height: 1;
+}
+
+.stats-time .time-date {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.stats-divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border-color);
+    margin: 16px 0;
+}
+
+.stats-words {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.words-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--text-title);
+    line-height: 1.2;
+    letter-spacing: -1px;
+}
+
+.words-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* 내 강의 홍보 섹션 */
+.lectures-promo-section {
+    grid-column: span 4;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.lecture-promo-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 16px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.lecture-promo-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent-primary);
+}
+
+.lecture-promo-icon {
+    font-size: 48px;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+.lecture-promo-content {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.lecture-promo-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-title);
+    letter-spacing: -0.3px;
+}
+
+.lecture-promo-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.line-chart-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
+}
+
+.line-chart {
+    width: 100%;
+    height: 120px;
+    overflow: visible;
+}
+
+.line-chart-path {
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.line-chart-point {
+    transition: r 0.2s;
+}
+
+.line-chart-point:hover {
+    r: 5;
+}
+
+.line-chart-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0 4px;
+}
+
+
 /* 카드 공통 스타일 */
 .dashboard-card {
     background: var(--bg-card);

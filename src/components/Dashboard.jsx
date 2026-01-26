@@ -24,20 +24,20 @@ const dummyWeeklyData = [
 const generateStudyHistory = () => {
   const today = new Date();
   const data = [];
-  
+
   // 1년 전부터 오늘까지
   for (let i = 364; i >= 0; i--) {
     const date = new Date(today);
     date.setDate(date.getDate() - i);
-    
+
     // 랜덤 학습량 (0-4 레벨)
     // 주말에는 학습량이 적고, 최근에 더 많이 학습한 패턴
     const dayOfWeek = date.getDay();
     const recency = (364 - i) / 364; // 최근일수록 1에 가까움
-    
+
     let level = 0;
     const random = Math.random();
-    
+
     if (random < 0.25) {
       level = 0; // 학습 안함
     } else if (random < 0.45) {
@@ -49,19 +49,19 @@ const generateStudyHistory = () => {
     } else {
       level = 4; // 매우 많은 학습
     }
-    
+
     // 주말에는 학습량 감소
     if (dayOfWeek === 0 || dayOfWeek === 6) {
       level = Math.max(0, level - 1);
     }
-    
+
     data.push({
       date: date.toISOString().split('T')[0],
       level,
       count: level * 15 // 대략적인 카드 수
     });
   }
-  
+
   return data;
 };
 
@@ -72,18 +72,18 @@ const recentStudyHistory = dummyStudyHistory.slice(-84); // 12주 x 7일 = 84일
 
 function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, onStudyStart, decks }) {
   const maxCards = Math.max(...dummyWeeklyData.map(d => d.cards));
-  
+
   // 슬라이드 상태
   const [currentSlide, setCurrentSlide] = useState(0);
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
-  
+
   // 현재 시각 상태
   const [currentTime, setCurrentTime] = useState(new Date());
-  
+
   // 갤러리 이미지 상태
   const [gallery1Image, setGallery1Image] = useState(null);
-  
+
   // localStorage에서 이미지 로드
   useEffect(() => {
     const savedImage = localStorage.getItem('dashboard_gallery1_image');
@@ -91,15 +91,15 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
       setGallery1Image(savedImage);
     }
   }, []);
-  
+
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
-    
+
     return () => clearInterval(timer);
   }, []);
-  
+
   // 이미지 선택 핸들러
   const handleSelectImage = async () => {
     try {
@@ -112,20 +112,20 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
       console.error('이미지 선택 실패:', error);
     }
   };
-  
+
   // 시간 포맷팅
   const formatTime = (date) => {
-    return date.toLocaleTimeString('ko-KR', { 
-      hour: '2-digit', 
+    return date.toLocaleTimeString('ko-KR', {
+      hour: '2-digit',
       minute: '2-digit',
-      hour12: false 
+      hour12: false
     });
   };
-  
+
   const formatDate = (date) => {
-    return date.toLocaleDateString('ko-KR', { 
+    return date.toLocaleDateString('ko-KR', {
       year: 'numeric',
-      month: 'long', 
+      month: 'long',
       day: 'numeric',
       weekday: 'long'
     });
@@ -210,7 +210,7 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
         <p className="dashboard-subtitle">오늘도 꾸준히 학습해보세요</p>
       </div> */}
 
-      <div 
+      <div
         className="dashboard-slider-container"
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
@@ -220,7 +220,7 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
         onMouseUp={onMouseUp}
         onMouseLeave={onMouseUp}
       >
-        <div 
+        <div
           className="dashboard-slider"
           style={{ transform: `translateX(-${currentSlide * 100}%)` }}
         >

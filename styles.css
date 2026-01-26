@@ -213,7 +213,7 @@ body {
 
 /* 상단 Breadcrumb 바 */
 .breadcrumb-bar {
-    padding: 12px 72px;
+    padding: 8px 72px;
     border-bottom: 1px solid var(--border-color);
     background: #FAF9F7;
 }

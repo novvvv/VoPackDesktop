@@ -75,11 +75,16 @@ function RightSidebar({ decks, refreshTrigger }) {
       const todayDay = String(today.getDate()).padStart(2, '0');
       const todayStr = `${todayYear}-${todayMonth}-${todayDay}`;
 
-      // 날짜 문자열에서 YYYY-MM-DD 부분만 추출 (Date 객체 변환 없이 직접 파싱)
+      // 날짜 문자열에서 로컬 시간 기준 YYYY-MM-DD 추출
+      // (ISO 문자열의 UTC 시간대 문제 해결)
       const getDateOnly = (dateString) => {
         if (!dateString) return null;
-        // 'YYYY-MM-DD HH:MM:SS' 또는 'YYYY-MM-DDTHH:MM:SS' 형식에서 앞 10자만 추출
-        return dateString.substring(0, 10);
+        // Date 객체로 파싱하여 로컬 시간 기준 날짜 추출
+        const date = new Date(dateString);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
       };
 
       // 모든 덱의 모든 팩에서 통계 계산
@@ -391,6 +396,21 @@ function RightSidebar({ decks, refreshTrigger }) {
                 <div className="recommend-arrow">→</div>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* 구분선 */}
+        <div className="right-sidebar-divider"></div>
+
+        {/* 일본어 입문 강의 바로가기 섹션 */}
+        <div className="lecture-section">
+          <div className="lecture-label">강의</div>
+          <div className="lecture-card" onClick={() => console.log('일본어 입문 강의로 이동')}>
+            <div className="lecture-content">
+              <div className="lecture-title">일본어 입문</div>
+              <div className="lecture-description">기초부터 시작하는 일본어 학습</div>
+            </div>
+            <div className="lecture-arrow">→</div>
           </div>
         </div>
       </div>
