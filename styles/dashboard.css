@@ -2,12 +2,13 @@
 
 .dashboard {
     flex: 1;
-    padding: 48px 64px 32px 64px;
-    background: #FAF9F7;
+    padding: 32px 48px;
+    background: var(--bg-primary);
     overflow: hidden;
     display: flex;
     flex-direction: column;
     height: 100%;
+    gap: 24px;
 }
 
 .dashboard-header {
@@ -494,7 +495,8 @@
     grid-column: span 1;
     display: flex;
     flex-direction: column;
-    padding: 0; /* 패딩 제거하여 이미지가 카드 전체를 차지하도록 */
+    padding: 0;
+    /* 패딩 제거하여 이미지가 카드 전체를 차지하도록 */
 }
 
 .gallery-card-large .gallery-single {
@@ -503,7 +505,8 @@
     width: 100%;
     height: 100%;
     min-height: 0;
-    overflow: hidden; /* 컨테이너 밖으로 넘치지 않도록 */
+    overflow: hidden;
+    /* 컨테이너 밖으로 넘치지 않도록 */
 }
 
 /* 갤러리 카드 - 아래쪽 (설정/상점/시간과 같은 사이즈) */
@@ -511,7 +514,8 @@
     grid-column: span 1;
     display: flex;
     flex-direction: column;
-    padding: 0; /* 패딩 제거 */
+    padding: 0;
+    /* 패딩 제거 */
 }
 
 .gallery-empty {
@@ -560,7 +564,8 @@
     min-height: 0;
     background: var(--bg-tertiary);
     border: none;
-    border-radius: 8px; /* 카드와 같은 border-radius */
+    border-radius: 8px;
+    /* 카드와 같은 border-radius */
     display: flex;
     align-items: center;
     justify-content: center;
@@ -582,8 +587,10 @@
     width: 100%;
     height: 100%;
     min-height: 0;
-    object-fit: cover; /* 컨테이너를 가득 채우도록 */
-    border-radius: 8px; /* 카드와 같은 border-radius */
+    object-fit: cover;
+    /* 컨테이너를 가득 채우도록 */
+    border-radius: 8px;
+    /* 카드와 같은 border-radius */
     cursor: pointer;
     transition: opacity 0.2s;
     display: block;
@@ -744,7 +751,8 @@
     user-select: none;
     flex: 1;
     min-height: 0;
-    height: 0; /* flex: 1과 함께 사용하여 높이 계산 */
+    height: 50%;
+    /* 캔들차트와 함께 사용 시 나머지 50% */
 }
 
 .dashboard-slider-container:active {
@@ -769,12 +777,15 @@
     height: 100%;
     box-sizing: border-box;
     /* 스크롤바 숨기기 (크롬, 사파리) */
-    scrollbar-width: none; /* Firefox */
-    -ms-overflow-style: none; /* IE, Edge */
+    scrollbar-width: none;
+    /* Firefox */
+    -ms-overflow-style: none;
+    /* IE, Edge */
 }
 
 .dashboard-slide::-webkit-scrollbar {
-    display: none; /* Chrome, Safari, Opera */
+    display: none;
+    /* Chrome, Safari, Opera */
 }
 
 .dashboard-slide .dashboard-grid {
@@ -898,11 +909,11 @@
     .dashboard-grid {
         grid-template-columns: repeat(2, 1fr);
     }
-    
+
     .profile-card {
         grid-column: span 2;
     }
-    
+
     .chart-card,
     .recent-card {
         grid-column: span 2;
@@ -913,22 +924,22 @@
     .dashboard {
         padding: 32px;
     }
-    
+
     .dashboard-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .profile-card,
     .chart-card,
     .recent-card {
         grid-column: span 1;
     }
-    
+
     .profile-card {
         flex-direction: column;
         text-align: center;
     }
-    
+
     .profile-streak {
         margin-top: 12px;
     }

@@ -1,0 +1,394 @@
+/* ===== StudyCandleChart Styles ===== */
+/* 캔들차트 스타일 일간 학습 통계 */
+
+.candle-chart-container {
+  width: 100%;
+  height: 50%;
+  min-height: 280px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.candle-chart-loading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 헤더 */
+.candle-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+}
+
+.candle-chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.candle-chart-legend {
+  display: flex;
+  gap: 16px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legend-dot.positive {
+  background: var(--accent-success);
+}
+
+.legend-dot.negative {
+  background: var(--accent-danger);
+}
+
+.legend-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+
+/* 차트 래퍼 */
+.candle-chart-wrapper {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* Y축 */
+.candle-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 0 24px 0;
+  width: 32px;
+  flex-shrink: 0;
+}
+
+.y-axis-tick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 1px;
+  position: relative;
+}
+
+.y-axis-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-align: right;
+  min-width: 24px;
+}
+
+.y-axis-line {
+  width: 4px;
+  height: 1px;
+  background: var(--border-color);
+}
+
+/* 차트 영역 */
+.candle-chart-area {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 그리드 라인 */
+.candle-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.grid-line {
+  width: 100%;
+  height: 1px;
+  background: var(--border-light);
+}
+
+/* 캔들 바들 */
+.candle-bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  gap: 4px;
+}
+
+/* 개별 캔들 그룹 */
+.candle-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  position: relative;
+  cursor: pointer;
+  max-width: 48px;
+}
+
+.candle-group:hover .candle-bar {
+  opacity: 0.85;
+}
+
+.candle-group.today .candle-bar {
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3px var(--accent-primary);
+}
+
+/* 캔들 바디 컨테이너 */
+.candle-body-container {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+/* 캔들 바 */
+.candle-bar {
+  width: 100%;
+  max-width: 20px;
+  min-height: 2px;
+  border-radius: 2px;
+  transition: all 0.2s ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.candle-bar.reviewed {
+  background: var(--accent-success);
+}
+
+.candle-bar.added {
+  background: var(--accent-danger);
+}
+
+.candle-value {
+  position: absolute;
+  top: -18px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* 심지 */
+.candle-wick {
+  position: absolute;
+  width: 2px;
+  background: var(--text-muted);
+  border-radius: 1px;
+  bottom: 24px;
+  pointer-events: none;
+}
+
+/* X축 라벨 */
+.candle-label {
+  position: absolute;
+  bottom: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.day-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.day-label.today {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+/* 툴팁 */
+.candle-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+  min-width: 120px;
+  box-shadow: var(--shadow-md);
+  z-index: 100;
+  pointer-events: none;
+}
+
+.tooltip-date {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.tooltip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+}
+
+.tooltip-dot.positive {
+  background: var(--accent-success);
+}
+
+.tooltip-dot.negative {
+  background: var(--accent-danger);
+}
+
+/* 요약 통계 */
+.candle-chart-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.summary-value {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.summary-value.positive {
+  color: var(--accent-success);
+}
+
+.summary-value.negative {
+  color: var(--accent-danger);
+}
+
+.summary-value.neutral {
+  color: var(--text-primary);
+}
+
+.summary-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.summary-divider {
+  width: 1px;
+  height: 32px;
+  background: var(--border-light);
+}
+
+/* 다크모드 대응 */
+[data-theme="dark"] .candle-chart-container {
+  background: var(--bg-secondary);
+}
+
+[data-theme="dark"] .candle-tooltip {
+  background: var(--bg-tertiary);
+}
+
+/* 반응형 */
+@media (max-width: 1200px) {
+  .candle-chart-container {
+    min-height: 240px;
+    padding: 20px;
+  }
+  
+  .candle-bar {
+    max-width: 16px;
+  }
+  
+  .candle-chart-summary {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .candle-chart-container {
+    min-height: 200px;
+    padding: 16px;
+  }
+  
+  .candle-chart-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .candle-bar {
+    max-width: 12px;
+  }
+  
+  .candle-y-axis {
+    display: none;
+  }
+  
+  .candle-chart-summary {
+    gap: 12px;
+  }
+  
+  .summary-value {
+    font-size: 16px;
+  }
+}

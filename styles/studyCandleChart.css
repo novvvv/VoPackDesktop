@@ -1,0 +1,274 @@
+/* ===== StudyCandleChart Styles ===== */
+/* 실제 캔들차트 스타일 */
+
+.candle-chart-container {
+  width: 100%;
+  height: 50%;
+  min-height: 300px;
+  background: #1a1a1a;
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+.candle-chart-loading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 13px;
+}
+
+/* 헤더 */
+.candle-chart-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.candle-chart-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.candle-chart-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #888;
+  letter-spacing: 0.3px;
+}
+
+.candle-ma-legend {
+  display: flex;
+  gap: 12px;
+}
+
+.ma-item {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ma-item.ma5 {
+  color: #f0b90b;
+}
+
+.ma-item.ma20 {
+  color: #e040fb;
+}
+
+/* OHLC 디스플레이 */
+.candle-ohlc-display {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #888;
+}
+
+.ohlc-date {
+  color: #aaa;
+  margin-right: 8px;
+}
+
+.ohlc-item b {
+  color: #fff;
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+.ohlc-item b.high {
+  color: #26a69a;
+}
+
+.ohlc-item b.low {
+  color: #ef5350;
+}
+
+/* 메인 차트 영역 */
+.candle-chart-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  position: relative;
+}
+
+/* Y축 */
+.candle-y-axis {
+  width: 40px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.y-tick {
+  position: absolute;
+  right: 8px;
+  transform: translateY(-50%);
+}
+
+.y-tick-label {
+  font-size: 10px;
+  color: #555;
+}
+
+/* 차트 영역 */
+.candle-chart-area {
+  flex: 1;
+  position: relative;
+  border-left: 1px solid #2a2a2a;
+  border-bottom: 1px solid #2a2a2a;
+  margin-bottom: 20px;
+}
+
+/* 그리드 */
+.candle-grid-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.grid-line {
+  stroke: #2a2a2a;
+  stroke-width: 1;
+  stroke-dasharray: 2, 4;
+}
+
+/* 이동평균선 */
+.candle-ma-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ma-line {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.ma5-line {
+  stroke: #f0b90b;
+}
+
+.ma20-line {
+  stroke: #e040fb;
+}
+
+/* 캔들스틱 컨테이너 */
+.candle-sticks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+.candle-stick-wrapper {
+  position: relative;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  cursor: crosshair;
+}
+
+.candle-stick-wrapper:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* 캔들 몸통 */
+.candle-body {
+  position: absolute;
+  width: 60%;
+  max-width: 12px;
+  min-width: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 1px;
+}
+
+.candle-body.positive {
+  background: #26a69a;
+}
+
+.candle-body.negative {
+  background: #ef5350;
+}
+
+/* 캔들 꼬리 (심지) */
+.candle-wick {
+  position: absolute;
+  width: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.candle-wick.positive {
+  background: #26a69a;
+}
+
+.candle-wick.negative {
+  background: #ef5350;
+}
+
+/* X축 */
+.candle-x-axis {
+  position: absolute;
+  bottom: -20px;
+  left: 0;
+  width: 100%;
+  height: 20px;
+}
+
+.x-tick-label {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #555;
+}
+
+/* 반응형 */
+@media (max-width: 1200px) {
+  .candle-chart-container {
+    min-height: 280px;
+  }
+
+  .candle-body {
+    max-width: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .candle-chart-container {
+    min-height: 240px;
+    padding: 12px;
+  }
+
+  .candle-y-axis {
+    width: 32px;
+  }
+
+  .candle-ohlc-display {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .candle-body {
+    max-width: 8px;
+  }
+}
+
+/* 라이트모드 대응 - 차트는 항상 다크 유지 */
+[data-theme="light"] .candle-chart-container {
+  background: #1a1a1a;
+}

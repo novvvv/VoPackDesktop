@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { galleryAPI, systemAPI } from '../api';
+import StudyCandleChart from './StudyCandleChart';
 
 // 더미 데이터
 const dummyUserData = {
@@ -205,10 +206,8 @@ function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, o
 
   return (
     <div className="dashboard">
-      {/* <div className="dashboard-header">
-        <h1 className="dashboard-title">Overview</h1>
-        <p className="dashboard-subtitle">오늘도 꾸준히 학습해보세요</p>
-      </div> */}
+      {/* 캔들차트 - 세로 50%, 가로 100% */}
+      <StudyCandleChart decks={decks} />
 
       <div
         className="dashboard-slider-container"
