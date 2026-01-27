@@ -194,30 +194,12 @@ function StudyCandleChart({ decks }) {
                                     onMouseEnter={() => setHoveredIndex(idx)}
                                     onMouseLeave={() => setHoveredIndex(null)}
                                 >
-                                    {/* 위 꼬리 */}
-                                    <div
-                                        className={`candle-wick ${candle.isPositive ? 'positive' : 'negative'}`}
-                                        style={{
-                                            top: `${wickTop}%`,
-                                            height: `${bodyTop - wickTop}%`,
-                                        }}
-                                    />
-
-                                    {/* 몸통 */}
+                                    {/* 몸통만 표시 */}
                                     <div
                                         className={`candle-body ${candle.isPositive ? 'positive' : 'negative'}`}
                                         style={{
                                             top: `${bodyTop}%`,
                                             height: `${bodyHeight}%`,
-                                        }}
-                                    />
-
-                                    {/* 아래 꼬리 */}
-                                    <div
-                                        className={`candle-wick ${candle.isPositive ? 'positive' : 'negative'}`}
-                                        style={{
-                                            top: `${bodyBottom}%`,
-                                            height: `${wickBottom - bodyBottom}%`,
                                         }}
                                     />
                                 </div>
