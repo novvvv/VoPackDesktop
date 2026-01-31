@@ -76,7 +76,10 @@ function StudyCandleChart({ decks }) {
     const [hoveredIndex, setHoveredIndex] = useState(null);
 
     useEffect(() => {
-        setChartData(generateCandleData());
+        const data = generateCandleData();
+        setChartData(data);
+        // 기본값: 오늘 날짜 (마지막 캔들)
+        setHoveredIndex(data.length - 1);
     }, [decks]);
 
     // 이동평균선 계산
@@ -192,7 +195,6 @@ function StudyCandleChart({ decks }) {
                                     className="candle-stick-wrapper"
                                     style={{ width: `${candleWidth}%` }}
                                     onMouseEnter={() => setHoveredIndex(idx)}
-                                    onMouseLeave={() => setHoveredIndex(null)}
                                 >
                                     {/* 몸통만 표시 */}
                                     <div
