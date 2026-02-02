@@ -1,0 +1,424 @@
+import React, { useState, useEffect } from 'react';
+import { cardAPI, packAPI } from '../api';
+
+// Deck/Pack 선택 화면 (계층 구조)
+function DeckPackSelector({ decks, onStart, onCancel }) {
+    const [selectedDeckId, setSelectedDeckId] = useState(null);
+    const [selectedPackIds, setSelectedPackIds] = useState([]);
+    const [expandedDeckId, setExpandedDeckId] = useState(null);
+    const [deckPacks, setDeckPacks] = useState({}); // { deckId: [packs] }
+    const [dueCardCounts, setDueCardCounts] = useState({}); // { packId: count }
+    const [loading, setLoading] = useState(false);
+    const [totalDueCards, setTotalDueCards] = useState(0);
+
+    // Pack 데이터 로드
+    useEffect(() => {
+        if (selectedDeckId && !deckPacks[selectedDeckId]) {
+            setLoading(true);
+            packAPI.getByDeckId(selectedDeckId)
+                .then(packs => {
+                    setDeckPacks(prev => ({ ...prev, [selectedDeckId]: packs }));
+                    // 각 Pack의 복습할 카드 수 계산
+                    const counts = {};
+                    packs.forEach(pack => {
+                        cardAPI.getDueCards(pack.id)
+                            .then(dueCards => {
+                                counts[pack.id] = dueCards.length;
+                                setDueCardCounts(prev => ({ ...prev, ...counts }));
+                            });
+                    });
+                })
+                .catch(error => {
+                    console.error('Pack 로드 실패:', error);
+                })
+                .finally(() => {
+                    setLoading(false);
+                });
+        }
+    }, [selectedDeckId, deckPacks]);
+
+    // Deck 확장/축소 토글
+    const toggleDeck = async (deckId) => {
+        if (expandedDeckId === deckId) {
+            setExpandedDeckId(null);
+        } else {
+            setExpandedDeckId(deckId);
+            setSelectedDeckId(deckId);
+        }
+    };
+
+    // Pack 선택/해제
+    const togglePack = (packId, deckId) => {
+        if (selectedDeckId !== deckId) {
+            setSelectedDeckId(deckId);
+            setSelectedPackIds([packId]);
+        } else {
+            setSelectedPackIds(prev =>
+                prev.includes(packId)
+                    ? prev.filter(id => id !== packId)
+                    : [...prev, packId]
+            );
+        }
+    };
+
+    // 전체 선택/해제
+    const selectAllPacks = (deckId) => {
+        const packs = deckPacks[deckId] || [];
+        setSelectedDeckId(deckId);
+        setSelectedPackIds(packs.map(p => p.id));
+    };
+
+    const deselectAllPacks = () => {
+        setSelectedPackIds([]);
+    };
+
+    // 선택된 Pack의 총 학습할 카드 수 계산
+    useEffect(() => {
+        let total = 0;
+        selectedPackIds.forEach(packId => {
+            total += dueCardCounts[packId] || 0;
+        });
+        setTotalDueCards(total);
+    }, [selectedPackIds, dueCardCounts]);
+
+    // 게임 시작
+    const handleStart = () => {
+        if (selectedPackIds.length > 0 && totalDueCards > 0) {
+            onStart(selectedPackIds);
+        }
+    };
+
+    return (
+        <div className="game-mode-selector">
+            <div className="game-mode-selector-header">
+                <button className="game-mode-close-btn" onClick={onCancel}>✕ 취소</button>
+                <div style={{ flex: 1 }}></div>
+            </div>
+
+            <div className="game-mode-selector-top">
+                <div className="game-mode-selector-count-big">
+                    {totalDueCards > 0 ? totalDueCards : 0}
+                </div>
+                <button
+                    className="game-mode-start-btn"
+                    onClick={handleStart}
+                    disabled={selectedPackIds.length === 0 || totalDueCards === 0}
+                >
+                    시작
+                </button>
+            </div>
+
+            <div className="game-mode-deck-list">
+                <div className="game-mode-deck-list-inner">
+                    {decks.length === 0 ? (
+                        <div className="game-mode-empty">덱이 없습니다.</div>
+                    ) : (
+                        decks.map(deck => (
+                            <div key={deck.id} className="game-mode-deck-item">
+                                <div
+                                    className="game-mode-deck-header"
+                                    onClick={() => toggleDeck(deck.id)}
+                                >
+                                    <span className="game-mode-deck-toggle">
+                                        {expandedDeckId === deck.id ? '▼' : '▶'}
+                                    </span>
+                                    <span className="game-mode-deck-name">{deck.name}</span>
+                                </div>
+
+                                {expandedDeckId === deck.id && (
+                                    <div className="game-mode-pack-list">
+                                        {loading ? (
+                                            <div className="game-mode-loading">로딩 중...</div>
+                                        ) : (
+                                            <>
+                                                {(deckPacks[deck.id] || []).length > 0 && (
+                                                    <div className="game-mode-pack-actions">
+                                                        <button onClick={() => selectAllPacks(deck.id)} className="game-mode-pack-action-btn">전체</button>
+                                                        <button onClick={deselectAllPacks} className="game-mode-pack-action-btn">해제</button>
+                                                    </div>
+                                                )}
+                                                {(deckPacks[deck.id] || []).length === 0 ? (
+                                                    <div className="game-mode-empty-inline">Pack이 없습니다.</div>
+                                                ) : (
+                                                    (deckPacks[deck.id] || []).map(pack => (
+                                                        <label key={pack.id} className="game-mode-pack-item">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={selectedPackIds.includes(pack.id)}
+                                                                onChange={() => togglePack(pack.id, deck.id)}
+                                                            />
+                                                            <span className="game-mode-pack-name">{pack.name}</span>
+                                                            <span className="game-mode-pack-due-count">
+                                                                {dueCardCounts[pack.id] !== undefined
+                                                                    ? dueCardCounts[pack.id]
+                                                                    : '...'}
+                                                            </span>
+                                                        </label>
+                                                    ))
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        ))
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// 게임 화면 (대시보드에 직접 표시)
+function GameScreen({ cards, onExit, onCardReviewed }) {
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [showPronounce, setShowPronounce] = useState(false);
+    const [showMean, setShowMean] = useState(false);
+    const [showBack, setShowBack] = useState(false);
+    const [completed, setCompleted] = useState(false);
+    const [correctCount, setCorrectCount] = useState(0);
+    const [wrongCount, setWrongCount] = useState(0);
+    const [isReviewing, setIsReviewing] = useState(false);
+
+    if (cards.length === 0) {
+        return (
+            <div className="game-mode-empty-screen">
+                <h2>학습할 카드가 없습니다</h2>
+                <p>선택한 Pack에 복습할 카드가 없습니다.</p>
+                <button className="game-mode-exit-btn" onClick={onExit}>돌아가기</button>
+            </div>
+        );
+    }
+
+    if (completed) {
+        const totalAnswered = correctCount + wrongCount;
+        const accuracy = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+
+        return (
+            <div className="game-mode-complete">
+                <div className="game-mode-complete-header">
+                    <h2>게임 완료!</h2>
+                </div>
+                <div className="game-mode-complete-stats">
+                    <div className="game-mode-stat-item">
+                        <span className="game-mode-stat-value">{totalAnswered}</span>
+                        <span className="game-mode-stat-label">학습한 카드</span>
+                    </div>
+                    <div className="game-mode-stat-item">
+                        <span className="game-mode-stat-value">{correctCount}</span>
+                        <span className="game-mode-stat-label">정답</span>
+                    </div>
+                    <div className="game-mode-stat-item">
+                        <span className="game-mode-stat-value">{wrongCount}</span>
+                        <span className="game-mode-stat-label">오답</span>
+                    </div>
+                    <div className="game-mode-stat-item">
+                        <span className="game-mode-stat-value">{accuracy}%</span>
+                        <span className="game-mode-stat-label">정답률</span>
+                    </div>
+                </div>
+                <div className="game-mode-complete-actions">
+                    <button className="game-mode-restart-btn" onClick={() => {
+                        setCurrentIndex(0);
+                        setShowPronounce(false);
+                        setShowMean(false);
+                        setShowBack(false);
+                        setCompleted(false);
+                        setCorrectCount(0);
+                        setWrongCount(0);
+                    }}>
+                        다시 하기
+                    </button>
+                    <button className="game-mode-exit-btn" onClick={onExit}>
+                        종료
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    const currentCard = cards[currentIndex];
+    const progress = ((currentIndex + 1) / cards.length) * 100;
+    const isWordType = currentCard?.card_type === 'word';
+    const hasPronounce = currentCard?.pronounce && currentCard.pronounce.trim();
+    const hasMean = currentCard?.mean && currentCard.mean.trim();
+
+    const handleQualitySelect = async (quality) => {
+        if (isReviewing) return;
+
+        setIsReviewing(true);
+        try {
+            await cardAPI.review(currentCard.id, quality);
+
+            if (quality === 1) {
+                setCorrectCount(prev => prev + 1);
+            } else {
+                setWrongCount(prev => prev + 1);
+            }
+
+            if (currentIndex >= cards.length - 1) {
+                if (onCardReviewed) {
+                    onCardReviewed();
+                }
+                setCompleted(true);
+            } else {
+                setCurrentIndex(prev => prev + 1);
+                setShowPronounce(false);
+                setShowMean(false);
+                setShowBack(false);
+            }
+        } catch (error) {
+            console.error('카드 복습 처리 실패:', error);
+            alert('복습 처리 중 오류가 발생했습니다.');
+        } finally {
+            setIsReviewing(false);
+        }
+    };
+
+    return (
+        <div className="game-mode-screen">
+            {/* 상단 헤더 */}
+            <div className="game-mode-screen-header">
+                <button className="game-mode-exit-btn-small" onClick={onExit}>✕</button>
+                <div className="game-mode-progress-info">
+                    {currentIndex + 1} / {cards.length}
+                </div>
+            </div>
+
+            {/* 중앙 콘텐츠 영역 */}
+            <div className="game-mode-main-area">
+                {isWordType ? (
+                    <>
+                        <div className="game-mode-word">{currentCard.word || currentCard.front}</div>
+                        {currentCard.example && (
+                            <div className="game-mode-example">{currentCard.example}</div>
+                        )}
+
+                        {/* 고정 높이 답변 영역 */}
+                        <div className="game-mode-answer-area">
+                            {showPronounce && hasPronounce && (
+                                <div className="game-mode-answer-text">{currentCard.pronounce}</div>
+                            )}
+                            {showMean && hasMean && (
+                                <div className="game-mode-answer-text">{currentCard.mean}</div>
+                            )}
+                            {showMean && currentCard.example_mean && (
+                                <div className="game-mode-answer-sub">{currentCard.example_mean}</div>
+                            )}
+                        </div>
+
+                        {/* 발음/의미 버튼 */}
+                        <div className="game-mode-hint-btns">
+                            <button
+                                className={`game-mode-hint-btn ${showPronounce ? 'active' : ''}`}
+                                onClick={() => setShowPronounce(true)}
+                                disabled={!hasPronounce}
+                            >
+                                발음
+                            </button>
+                            <button
+                                className={`game-mode-hint-btn ${showMean ? 'active' : ''}`}
+                                onClick={() => setShowMean(true)}
+                            >
+                                의미
+                            </button>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <div className="game-mode-card-text">
+                            {showBack ? currentCard.back : currentCard.front}
+                        </div>
+                        <button
+                            className="game-mode-hint-btn"
+                            onClick={() => setShowBack(!showBack)}
+                        >
+                            {showBack ? '앞면' : '뒷면'}
+                        </button>
+                    </>
+                )}
+            </div>
+
+            {/* 하단 고정 버튼 */}
+            <div className="game-mode-bottom-btns">
+                <button
+                    className="game-mode-answer-btn wrong"
+                    onClick={() => handleQualitySelect(0)}
+                    disabled={isReviewing}
+                >
+                    모름
+                </button>
+                <button
+                    className="game-mode-answer-btn correct"
+                    onClick={() => handleQualitySelect(1)}
+                    disabled={isReviewing}
+                >
+                    알고있음
+                </button>
+            </div>
+        </div>
+    );
+}
+
+// 메인 게임 모드 컴포넌트
+function GameMode({ decks, onExit, onCardReviewed }) {
+    const [gamePhase, setGamePhase] = useState('select'); // 'select' | 'game'
+    const [gameCards, setGameCards] = useState([]);
+    const [loading, setLoading] = useState(false);
+
+    const handlePackSelect = async (selectedPackIds) => {
+        setLoading(true);
+        try {
+            const allDueCards = [];
+            for (const packId of selectedPackIds) {
+                const dueCards = await cardAPI.getDueCards(packId);
+                allDueCards.push(...dueCards);
+            }
+
+            if (allDueCards.length === 0) {
+                alert('선택한 Pack에 복습할 카드가 없습니다.');
+                setLoading(false);
+                return;
+            }
+
+            // 카드 셔플
+            const shuffled = [...allDueCards].sort(() => Math.random() - 0.5);
+            setGameCards(shuffled);
+            setGamePhase('game');
+        } catch (error) {
+            console.error('카드 로드 실패:', error);
+            alert('카드를 불러오는 중 오류가 발생했습니다.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="game-mode-loading-screen">
+                <div className="game-mode-loading-spinner"></div>
+                <p>카드를 불러오는 중...</p>
+            </div>
+        );
+    }
+
+    if (gamePhase === 'select') {
+        return (
+            <DeckPackSelector
+                decks={decks}
+                onStart={handlePackSelect}
+                onCancel={onExit}
+            />
+        );
+    }
+
+    return (
+        <GameScreen
+            cards={gameCards}
+            onExit={onExit}
+            onCardReviewed={onCardReviewed}
+        />
+    );
+}
+
+export default GameMode;

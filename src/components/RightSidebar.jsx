@@ -399,20 +399,6 @@ function RightSidebar({ decks, refreshTrigger }) {
           </div>
         </div>
 
-        {/* 구분선 */}
-        <div className="right-sidebar-divider"></div>
-
-        {/* 일본어 입문 강의 바로가기 섹션 */}
-        <div className="lecture-section">
-          <div className="lecture-label">강의</div>
-          <div className="lecture-card" onClick={() => console.log('일본어 입문 강의로 이동')}>
-            <div className="lecture-content">
-              <div className="lecture-title">일본어 입문</div>
-              <div className="lecture-description">기초부터 시작하는 일본어 학습</div>
-            </div>
-            <div className="lecture-arrow">→</div>
-          </div>
-        </div>
       </div>
     </div>
   );

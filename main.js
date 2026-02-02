@@ -9,8 +9,8 @@ const setupAllHandlers = require('./handlers');
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    width: 1200,
+    height: 800,
     minWidth: 800,
     minHeight: 600,
     webPreferences: {
@@ -20,13 +20,13 @@ function createWindow() {
   });
 
   win.loadFile('dist/index.html');
-  
+
   // 개발자 도구 열기 (디버깅용)
   // win.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {
-  
+
   setupAllHandlers();
   createWindow();
 

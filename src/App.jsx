@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar';
 import RightSidebar from './components/RightSidebar';
 import MainContent from './components/MainContent';
 import StudyMode from './components/StudyMode';
+import GameMode from './components/GameMode';
 import Dashboard from './components/Dashboard';
 import DeckEditModal from './components/DeckEditModal';
 import DeckAddModal from './components/DeckAddModal';
@@ -28,11 +29,14 @@ function App() {
   const [selectedPackId, setSelectedPackId] = useState(null); // 선택된 Pack ID
   const [selectedPack, setSelectedPack] = useState(null); // 선택된 Pack 상세 정보
   const [cards, setCards] = useState([]); // 선택된 Pack의 Card 목록
-  
+
   // 학습 모드 관련 state
   const [isStudyMode, setIsStudyMode] = useState(false); // 학습 모드 여부
   const [studyDeckId, setStudyDeckId] = useState(null); // 학습할 덱 ID
   const [studyPacks, setStudyPacks] = useState([]); // 학습할 덱의 Pack 목록
+
+  // 게임 모드 관련 state
+  const [isGameMode, setIsGameMode] = useState(false); // 게임 모드 여부
 
   // 덱 모달 관련 state
   const [showDeckEditModal, setShowDeckEditModal] = useState(false);
@@ -41,7 +45,7 @@ function App() {
 
   // RightSidebar 통계 갱신용 트리거 (카드 변경 시 +1)
   const [statsRefreshTrigger, setStatsRefreshTrigger] = useState(0);
-  
+
   // 통계 갱신 함수
   const refreshStats = () => setStatsRefreshTrigger(prev => prev + 1);
 
@@ -91,11 +95,11 @@ function App() {
       const decksData = await deckAPI.getAll();
       console.log('덱 목록:', decksData);
       setDecks(decksData);
-      
+
       if (decksData.length > 0) {
         setSelectedDeckId(decksData[0].id);
       }
-    } 
+    }
     catch (error) {
       console.error('덱 목록 로드 실패:', error);
     }
@@ -125,9 +129,9 @@ function App() {
       const cardsData = await cardAPI.getByPackId(packId);
       setSelectedPack(pack);
       setCards(cardsData);
-    } 
+    }
     catch (error) {
-        // TODO: 추후에 랜더링 페이지 제작 
+      // TODO: 추후에 랜더링 페이지 제작 
       console.error('카드 로드 실패:', error);
     }
   }
@@ -154,8 +158,25 @@ function App() {
     setIsStudyMode(false);
     setStudyDeckId(null);
     setStudyPacks([]);
-    
+
     // 학습 종료 후 카드 목록 새로고침 (SM2 데이터 반영)
+    if (selectedPackId) {
+      await loadCards(selectedPackId);
+    }
+    // RightSidebar 통계 갱신
+    refreshStats();
+  }
+
+  // [method::handler] handleStartGame : 게임 시작 핸들러
+  function handleStartGame() {
+    setIsGameMode(true);
+  }
+
+  // [method::handler] handleExitGame : 게임 종료 핸들러
+  async function handleExitGame() {
+    setIsGameMode(false);
+
+    // 게임 종료 후 카드 목록 새로고침 (SM2 데이터 반영)
     if (selectedPackId) {
       await loadCards(selectedPackId);
     }
@@ -283,7 +304,7 @@ function App() {
       // CSV 연결
       const result = await csvAPI.connect(packId, selectedPath);
       console.log('CSV 연결 결과:', result);
-      
+
       if (result.success) {
         // Pack 목록 새로고침 (CSV 경로 포함)
         await loadDeckData(selectedDeckId);
@@ -382,58 +403,62 @@ function App() {
 
   return (
     <>
-      <Sidebar 
-        decks={decks} 
+      <Sidebar
+        decks={decks}
         selectedDeckId={selectedDeckId}
         onDeckSelect={handleDeckSelect}
         onStartStudy={handleStartStudy}
+        onStartGame={handleStartGame}
         onStoreClick={() => console.log('상점 메뉴 클릭')}
         onLogoClick={handleGoToDashboard}
         onDeckEdit={handleDeckEditClick}
         onDeckAdd={handleDeckAddClick}
       />
-        {currentView === 'dashboard' ? (
-          <Dashboard 
-            onStoreClick={() => console.log('상점 클릭')}
-            onSettingsClick={() => console.log('설정 클릭')}
-            isDarkMode={isDarkMode}
-            onThemeToggle={handleThemeToggle}
-            onStudyStart={handleStartStudy}
-            decks={decks}
-          />
-        ) : (
-          <MainContent 
-            deck={selectedDeck}
-            packs={packs}
-            selectedPack={selectedPack}
-            cards={cards}
-            onPackSelect={handlePackSelect}
-            onBackToPacks={handleBackToPacks}
-            onCardAdd={handleCardAdd}
-            onCardUpdate={handleCardUpdate}
-            onCardDelete={handleCardDelete}
-            onPackAdd={handlePackAdd}
-            onPackUpdate={handlePackUpdate}
-            onPackDelete={handlePackDelete}
-            onCSVConnect={handleCSVConnect}
-            onCSVDisconnect={handleCSVDisconnect}
-            onCSVRefresh={async () => {
-              // Pack 목록 새로고침
-              if (selectedDeckId) {
-                await loadDeckData(selectedDeckId);
-              }
-            }}
-          />
-        )}
-        {isStudyMode && (
-          <StudyMode 
-            decks={decks}
-            onExit={handleExitStudy}
-            onCardReviewed={refreshStats}
-          />
-        )}
-        <RightSidebar decks={decks} refreshTrigger={statsRefreshTrigger} />
-      
+      {currentView === 'dashboard' ? (
+        <Dashboard
+          onStoreClick={() => console.log('상점 클릭')}
+          onSettingsClick={() => console.log('설정 클릭')}
+          isDarkMode={isDarkMode}
+          onThemeToggle={handleThemeToggle}
+          onStudyStart={handleStartStudy}
+          decks={decks}
+          isGameMode={isGameMode}
+          onExitGame={handleExitGame}
+          onCardReviewed={refreshStats}
+        />
+      ) : (
+        <MainContent
+          deck={selectedDeck}
+          packs={packs}
+          selectedPack={selectedPack}
+          cards={cards}
+          onPackSelect={handlePackSelect}
+          onBackToPacks={handleBackToPacks}
+          onCardAdd={handleCardAdd}
+          onCardUpdate={handleCardUpdate}
+          onCardDelete={handleCardDelete}
+          onPackAdd={handlePackAdd}
+          onPackUpdate={handlePackUpdate}
+          onPackDelete={handlePackDelete}
+          onCSVConnect={handleCSVConnect}
+          onCSVDisconnect={handleCSVDisconnect}
+          onCSVRefresh={async () => {
+            // Pack 목록 새로고침
+            if (selectedDeckId) {
+              await loadDeckData(selectedDeckId);
+            }
+          }}
+        />
+      )}
+      {isStudyMode && (
+        <StudyMode
+          decks={decks}
+          onExit={handleExitStudy}
+          onCardReviewed={refreshStats}
+        />
+      )}
+      <RightSidebar decks={decks} refreshTrigger={statsRefreshTrigger} />
+
       {showDeckEditModal && selectedDeckForEdit && (
         <DeckEditModal
           deckId={selectedDeckForEdit.id}
@@ -446,7 +471,7 @@ function App() {
           onDelete={handleDeckDelete}
         />
       )}
-      
+
       {showDeckAddModal && (
         <DeckAddModal
           onClose={() => setShowDeckAddModal(false)}
