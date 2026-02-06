@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { deckAPI, packAPI, cardAPI, csvAPI } from './api';
 import { formatDate } from './utils';
-import Sidebar from './components/Sidebar';
-import RightSidebar from './components/RightSidebar';
-import MainContent from './components/MainContent';
-import StudyMode from './components/StudyMode';
-import GameMode from './components/GameMode';
-import Dashboard from './components/Dashboard';
-import DeckEditModal from './components/DeckEditModal';
-import DeckAddModal from './components/DeckAddModal';
+import Sidebar from './components/layout/Sidebar';
+import RightSidebar from './components/layout/RightSidebar';
+import MainContent from './components/layout/MainContent';
+import Dashboard from './components/layout/Dashboard';
+import StudyMode from './components/study/StudyMode';
+import GameMode from './components/study/GameMode';
+import DeckEditModal from './components/modals/DeckEditModal';
+import DeckAddModal from './components/modals/DeckAddModal';
+import QuickAddModal from './components/modals/QuickAddModal';
+import LoginModal from './components/modals/LoginModal';
 
 function App() {
   // 뷰 상태: 'dashboard' | 'main'
@@ -37,6 +39,14 @@ function App() {
 
   // 게임 모드 관련 state
   const [isGameMode, setIsGameMode] = useState(false); // 게임 모드 여부
+
+  // 빠른 단어 추가 모달 관련 state
+  const [showQuickAddModal, setShowQuickAddModal] = useState(false);
+
+  // 로그인 모달 관련 state
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userInfo, setUserInfo] = useState(null);
 
   // 덱 모달 관련 state
   const [showDeckEditModal, setShowDeckEditModal] = useState(false);
@@ -457,7 +467,39 @@ function App() {
           onCardReviewed={refreshStats}
         />
       )}
-      <RightSidebar decks={decks} refreshTrigger={statsRefreshTrigger} />
+      <RightSidebar
+        decks={decks}
+        refreshTrigger={statsRefreshTrigger}
+        onQuickAddClick={() => setShowQuickAddModal(true)}
+        onLoginClick={() => setShowLoginModal(true)}
+        isLoggedIn={isLoggedIn}
+        userInfo={userInfo}
+      />
+
+      {showQuickAddModal && (
+        <QuickAddModal
+          decks={decks}
+          onClose={() => setShowQuickAddModal(false)}
+          onCardAdded={async (packId, front, back, cardType, word, pronounce, mean, example, exampleMean) => {
+            await handleCardAdd(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
+            setShowQuickAddModal(false);
+          }}
+        />
+      )}
+
+      {showLoginModal && (
+        <LoginModal
+          onClose={() => setShowLoginModal(false)}
+          onLogin={(userData) => {
+            setIsLoggedIn(true);
+            setUserInfo(userData);
+            // TODO: 토큰을 안전하게 저장 (electron-store 또는 keytar 사용)
+            localStorage.setItem('auth_token', userData.token); // Login Token
+            localStorage.setItem('user_email', userData.email); // Email 
+            setShowLoginModal(false);
+          }}
+        />
+      )}
 
       {showDeckEditModal && selectedDeckForEdit && (
         <DeckEditModal

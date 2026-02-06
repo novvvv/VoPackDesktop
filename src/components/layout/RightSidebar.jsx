@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { cardAPI, packAPI } from '../api';
+import { cardAPI, packAPI } from '../../api';
 
 // @Param refreshTrigger - 이벤트 기반으로 통계를 즉시 갱신하기 위한 트리거 
 // @Param decks - deckAPI.getAll()로 모든 덱을 불러옴
-function RightSidebar({ decks, refreshTrigger }) {
+function RightSidebar({ decks, refreshTrigger, onQuickAddClick, onLoginClick, isLoggedIn, userInfo }) {
   const [todayReviewedCount, setTodayReviewedCount] = useState(0); // 오늘 복습 완료한 카드 수 (정답 맞춘 카드)
   const [todayTotalDueCount, setTodayTotalDueCount] = useState(0); // 오늘 총 복습해야 할 카드 수 "현재 due 카드 수" 
   // ** "due 카드 수"란, SM2알고리즘을 도입해 현재 복습해야 할 카드를 의미 ** 
@@ -180,9 +180,10 @@ function RightSidebar({ decks, refreshTrigger }) {
     {
       id: 2,
       type: 'app',
-      title: 'VoPack Mobile',
-      description: '모바일 단어 학습 앱',
+      title: '단어 추가',
+      description: '빠르게 단어 추가하기',
       url: '#',
+      isQuickAdd: true,
     },
     {
       id: 3,
@@ -196,7 +197,11 @@ function RightSidebar({ decks, refreshTrigger }) {
 
   // 추천 항목 클릭 핸들러
   const handleRecommendClick = (item) => {
-    if (item.url && item.url !== '#') {
+    if (item.isQuickAdd) {
+      if (onQuickAddClick) {
+        onQuickAddClick();
+      }
+    } else if (item.url && item.url !== '#') {
       window.open(item.url, '_blank');
     } else if (item.isMembership) {
       // 멤버십 페이지로 이동 또는 모달 열기
@@ -397,6 +402,31 @@ function RightSidebar({ decks, refreshTrigger }) {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* 로그인/사용자 정보 */}
+        <div className="recommend-section" style={{ marginTop: '16px' }}>
+          {isLoggedIn && userInfo ? (
+            <div className="recommend-card">
+              <div className="recommend-content">
+                <div className="recommend-title">{userInfo.email}</div>
+                <div className="recommend-description">로그인됨</div>
+              </div>
+              <div className="recommend-arrow">✓</div>
+            </div>
+          ) : (
+            <div
+              className="recommend-card"
+              onClick={onLoginClick}
+              style={{ cursor: 'pointer' }}
+            >
+              <div className="recommend-content">
+                <div className="recommend-title">로그인</div>
+                <div className="recommend-description">계정에 로그인하세요</div>
+              </div>
+              <div className="recommend-arrow">→</div>
+            </div>
+          )}
         </div>
 
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { cardAPI, packAPI, deckAPI } from '../api';
+import { cardAPI, packAPI, deckAPI } from '../../api';
 
 // IndexedDB 설정
 const DB_NAME = 'vopack_study';

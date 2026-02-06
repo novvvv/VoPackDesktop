@@ -298,8 +298,9 @@
     margin-bottom: 8px;
 }
 
+/** 게임모드 내부 예문 출력 크기 **/
 .game-mode-example {
-    font-size: 13px;
+    font-size: 28px;
     color: var(--text-muted);
     margin-bottom: 24px;
 }

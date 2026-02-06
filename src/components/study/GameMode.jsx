@@ -1,15 +1,70 @@
 import React, { useState, useEffect } from 'react';
-import { cardAPI, packAPI } from '../api';
+import { cardAPI, packAPI } from '../../api';
 
 // Deck/Pack 선택 화면 (계층 구조)
 function DeckPackSelector({ decks, onStart, onCancel }) {
+
+
+    const [selectedPackIds, setSelectedPackIds] = useState(() => {
+        const lastSelected = localStorage.getItem('gameMode_lastSelectedPackIds');
+
+        // * lastSelected 정보가 있다면 직렬화하여 반환 * 
+        if (lastSelected) {
+            try {
+                return JSON.parse(lastSelected);
+            }
+            catch (error) {
+                return [];
+            }
+        }
+        return [];
+    });
     const [selectedDeckId, setSelectedDeckId] = useState(null);
-    const [selectedPackIds, setSelectedPackIds] = useState([]);
     const [expandedDeckId, setExpandedDeckId] = useState(null);
     const [deckPacks, setDeckPacks] = useState({}); // { deckId: [packs] }
     const [dueCardCounts, setDueCardCounts] = useState({}); // { packId: count }
     const [loading, setLoading] = useState(false);
     const [totalDueCards, setTotalDueCards] = useState(0);
+
+    // Logic : 이전 선택 정보 (selectedPacksIds) 가 있으면 해당 덱 자동 선택
+    // -- 컴포넌트가 처음 랜더링될 때 이전 선택 정보를 LocalStorage에서 복원해 사용자 경험을 개선한다. -- 
+    useEffect(() => {
+        if (selectedPackIds.length > 0 && decks.length > 0) {
+            const restoreSelection = async () => {
+                for (const deck of decks) {
+                    try {
+
+                        // 현재 선택된 덱의 목록을 API로 호출한 뒤 selectedPackIds에 포함된 팩이
+                        // 정말 목록에 있는지 검증한다. 
+                        // some?
+                        const packs = await packAPI.getByDeckId(deck.id);
+                        const hasSelectedPack = packs.some(pack => selectedPackIds.includes(pack.id));
+
+                        if (hasSelectedPack) {
+                            setSelectedDeckId(deck.id);
+                            setExpandedDeckId(deck.id);
+                            setDeckPacks(prev => ({ ...prev, [deck.id]: packs }));
+
+                            // 모든 복습할 카드의 수를 계산한다. (UI 표기 용도))
+                            // .then()? - 상태 저장? 어케 하는거지 
+                            packs.forEach(pack => {
+                                cardAPI.getDueCards(pack.id)
+                                    .then(dueCards => {
+                                        setDueCardCounts(prev => ({ ...prev, [pack.id]: dueCards.length }));
+                                    });
+                            });
+                            break;
+                        }
+                    }
+
+                    catch (error) {
+                        console.error('덱 정보 로드 실패:', error);
+                    }
+                }
+            };
+            restoreSelection();
+        }
+    }, [selectedPackIds, decks]);
 
     // Pack 데이터 로드
     useEffect(() => {
@@ -84,6 +139,7 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
     // 게임 시작
     const handleStart = () => {
         if (selectedPackIds.length > 0 && totalDueCards > 0) {
+            localStorage.setItem('gameMode_lastSelectedPackIds', JSON.stringify(selectedPackIds));
             onStart(selectedPackIds);
         }
     };
@@ -362,12 +418,19 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
 
 // 메인 게임 모드 컴포넌트
 function GameMode({ decks, onExit, onCardReviewed }) {
-    const [gamePhase, setGamePhase] = useState('select'); // 'select' | 'game'
+
+    // Variable : gamePhase - select : 게임 선택 화면 | game : 게임 모드 
+    const [gamePhase, setGamePhase] = useState('select');
     const [gameCards, setGameCards] = useState([]);
     const [loading, setLoading] = useState(false);
 
     const handlePackSelect = async (selectedPackIds) => {
+
+        // 선택 정보를 localStorage에 저장
+        localStorage.setItem('gameMode_lastSelectedPackIds', JSON.stringify(selectedPackIds));
+
         setLoading(true);
+
         try {
             const allDueCards = [];
             for (const packId of selectedPackIds) {
@@ -381,10 +444,10 @@ function GameMode({ decks, onExit, onCardReviewed }) {
                 return;
             }
 
-            // 카드 셔플
             const shuffled = [...allDueCards].sort(() => Math.random() - 0.5);
             setGameCards(shuffled);
             setGamePhase('game');
+
         } catch (error) {
             console.error('카드 로드 실패:', error);
             alert('카드를 불러오는 중 오류가 발생했습니다.');

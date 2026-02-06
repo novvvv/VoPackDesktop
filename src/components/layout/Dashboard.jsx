@@ -1,5 +1,5 @@
 import React from 'react';
-import GameMode from './GameMode';
+import GameMode from '../study/GameMode';
 
 function Dashboard({ onStoreClick, onSettingsClick, isDarkMode, onThemeToggle, onStudyStart, decks, isGameMode, onExitGame, onCardReviewed }) {
   return (

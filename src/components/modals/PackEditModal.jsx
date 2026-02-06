@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { csvAPI } from '../api';
+import { csvAPI } from '../../api';
 
 function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh }) {
   const [name, setName] = useState(pack?.name || '');
@@ -68,7 +68,7 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
         setIsConnectingCSV(false);
         return;
       }
-      
+
       const result = await csvAPI.generateAndConnect(packId, savePath);
       if (result.success) {
         // Pack 목록 새로고침 (연동 표시 업데이트)
@@ -132,7 +132,7 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
           <h2>Pack 설정</h2>
           <button className="modal-close-btn" onClick={handleCancel}>✕</button>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-field">
             <label htmlFor="pack-name-edit">Pack 이름 *</label>
@@ -231,25 +231,25 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
           </div>
 
           <div className="modal-footer">
-            <button 
-              type="button" 
-              className="modal-btn-danger" 
+            <button
+              type="button"
+              className="modal-btn-danger"
               onClick={handleDelete}
               disabled={isDeleting || isSaving}
             >
               {isDeleting ? '삭제 중...' : '삭제'}
             </button>
             <div className="modal-footer-actions">
-              <button 
-                type="button" 
-                className="modal-btn-secondary" 
+              <button
+                type="button"
+                className="modal-btn-secondary"
                 onClick={handleCancel}
                 disabled={isSaving || isDeleting}
               >
                 취소
               </button>
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 className="modal-btn-primary"
                 disabled={isSaving || !name.trim() || isDeleting}
               >

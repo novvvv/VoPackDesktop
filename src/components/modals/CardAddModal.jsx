@@ -1,50 +1,35 @@
-import React, { useState, useEffect } from 'react';
-import { packAPI } from '../api';
+import React, { useState } from 'react';
+import { packAPI } from '../../api';
 
-function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
+function CardAddModal({ packId, onClose, onSave }) {
   const [packType, setPackType] = useState('basic');
-  const [front, setFront] = useState(card?.front || '');
-  const [back, setBack] = useState(card?.back || '');
-  const [word, setWord] = useState(card?.word || '');
-  const [pronounce, setPronounce] = useState(card?.pronounce || '');
-  const [mean, setMean] = useState(card?.mean || '');
-  const [example, setExample] = useState(card?.example || '');
-  const [exampleMean, setExampleMean] = useState(card?.example_mean || '');
+  const [front, setFront] = useState('');
+  const [back, setBack] = useState('');
+  const [word, setWord] = useState('');
+  const [pronounce, setPronounce] = useState('');
+  const [mean, setMean] = useState('');
+  const [example, setExample] = useState('');
+  const [exampleMean, setExampleMean] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  React.useEffect(() => {
     async function loadPack() {
-      if (card?.pack_id) {
-        try {
-          const pack = await packAPI.getById(card.pack_id);
-          setPackType(pack?.type || 'basic');
-        } catch (error) {
-          console.error('Pack 로드 실패:', error);
-        } finally {
-          setLoading(false);
-        }
-      } else {
+      try {
+        const pack = await packAPI.getById(packId);
+        setPackType(pack?.type || 'basic');
+      } catch (error) {
+        console.error('Pack 로드 실패:', error);
+      } finally {
         setLoading(false);
       }
     }
-    
-    if (card) {
-      setFront(card.front || '');
-      setBack(card.back || '');
-      setWord(card.word || '');
-      setPronounce(card.pronounce || '');
-      setMean(card.mean || '');
-      setExample(card.example || '');
-      setExampleMean(card.example_mean || '');
-      loadPack();
-    }
-  }, [card]);
+    loadPack();
+  }, [packId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (packType === 'word') {
       if (!word.trim()) {
         alert('단어를 입력해주세요.');
@@ -65,7 +50,7 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
     try {
       if (packType === 'word') {
         await onSave(
-          cardId,
+          packId,
           word, // front에 word 저장
           null, // back은 null
           'word',
@@ -77,40 +62,38 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
         );
       } else {
         await onSave(
-          cardId,
+          packId,
           front.trim(),
           back.trim(),
           'basic',
           null, null, null, null, null
         );
       }
+      // 성공 후 폼 초기화
+      setFront('');
+      setBack('');
+      setWord('');
+      setPronounce('');
+      setMean('');
+      setExample('');
+      setExampleMean('');
       onClose();
     } catch (error) {
-      console.error('Card 수정 실패:', error);
-      alert('Card 수정에 실패했습니다.');
+      console.error('카드 추가 실패:', error);
+      alert('카드 추가에 실패했습니다.');
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!confirm('정말 이 카드를 삭제하시겠습니까?')) {
-      return;
-    }
-
-    setIsDeleting(true);
-    try {
-      await onDelete(cardId);
-      onClose();
-    } catch (error) {
-      console.error('Card 삭제 실패:', error);
-      alert('Card 삭제에 실패했습니다.');
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
   const handleCancel = () => {
+    setFront('');
+    setBack('');
+    setWord('');
+    setPronounce('');
+    setMean('');
+    setExample('');
+    setExampleMean('');
     onClose();
   };
 
@@ -123,20 +106,20 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   }
 
   return (
-    <div className="modal-overlay" onClick={handleCancel}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-overlay">
+      <div className="modal-content">
         <div className="modal-header">
-          <h2>Card 설정</h2>
+          <h2>Card 추가</h2>
           <button className="modal-close-btn" onClick={handleCancel}>✕</button>
         </div>
-        
+
         <form onSubmit={handleSubmit} className="modal-form">
           {packType === 'word' ? (
             <>
               <div className="modal-field">
-                <label htmlFor="card-word-edit">단어 (Word) *</label>
+                <label htmlFor="card-word">단어 (Word) *</label>
                 <input
-                  id="card-word-edit"
+                  id="card-word"
                   type="text"
                   value={word}
                   onChange={(e) => setWord(e.target.value)}
@@ -146,9 +129,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               </div>
 
               <div className="modal-field">
-                <label htmlFor="card-mean-edit">의미 (Mean) *</label>
+                <label htmlFor="card-mean">의미 (Mean) *</label>
                 <textarea
-                  id="card-mean-edit"
+                  id="card-mean"
                   value={mean}
                   onChange={(e) => setMean(e.target.value)}
                   placeholder="단어의 의미를 입력하세요"
@@ -158,9 +141,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               </div>
 
               <div className="modal-field">
-                <label htmlFor="card-pronounce-edit">발음 (Pronounce)</label>
+                <label htmlFor="card-pronounce">발음 (Pronounce)</label>
                 <input
-                  id="card-pronounce-edit"
+                  id="card-pronounce"
                   type="text"
                   value={pronounce}
                   onChange={(e) => setPronounce(e.target.value)}
@@ -169,9 +152,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               </div>
 
               <div className="modal-field">
-                <label htmlFor="card-example-edit">예문 (Example)</label>
+                <label htmlFor="card-example">예문 (Example)</label>
                 <textarea
-                  id="card-example-edit"
+                  id="card-example"
                   value={example}
                   onChange={(e) => setExample(e.target.value)}
                   placeholder="예문을 입력하세요 (선택사항)"
@@ -180,9 +163,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               </div>
 
               <div className="modal-field">
-                <label htmlFor="card-example-mean-edit">예문 뜻 (Example Mean)</label>
+                <label htmlFor="card-example-mean">예문 뜻 (Example Mean)</label>
                 <textarea
-                  id="card-example-mean-edit"
+                  id="card-example-mean"
                   value={exampleMean}
                   onChange={(e) => setExampleMean(e.target.value)}
                   placeholder="예문의 뜻을 입력하세요 (선택사항)"
@@ -193,9 +176,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
           ) : (
             <>
               <div className="modal-field">
-                <label htmlFor="card-front-edit">Front *</label>
+                <label htmlFor="card-front">Front *</label>
                 <textarea
-                  id="card-front-edit"
+                  id="card-front"
                   value={front}
                   onChange={(e) => setFront(e.target.value)}
                   placeholder="카드 앞면 내용을 입력하세요"
@@ -205,9 +188,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               </div>
 
               <div className="modal-field">
-                <label htmlFor="card-back-edit">Back</label>
+                <label htmlFor="card-back">Back</label>
                 <textarea
-                  id="card-back-edit"
+                  id="card-back"
                   value={back}
                   onChange={(e) => setBack(e.target.value)}
                   placeholder="카드 뒷면 내용을 입력하세요"
@@ -217,33 +200,22 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
             </>
           )}
 
-          <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
-            <button 
-              type="button" 
-              className="modal-cancel-btn" 
-              onClick={handleDelete}
-              disabled={isDeleting || isSaving}
-              style={{ backgroundColor: '#dc3545', color: 'white', borderColor: '#dc3545' }}
+          <div className="modal-footer">
+            <button
+              type="button"
+              className="modal-cancel-btn"
+              onClick={handleCancel}
+              disabled={isSaving}
             >
-              {isDeleting ? '삭제 중...' : '삭제'}
+              취소
             </button>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button 
-                type="button" 
-                className="modal-cancel-btn" 
-                onClick={handleCancel}
-                disabled={isSaving || isDeleting}
-              >
-                취소
-              </button>
-              <button 
-                type="submit" 
-                className="modal-save-btn"
-                disabled={isSaving || (packType === 'word' ? (!word.trim() || !mean.trim()) : !front.trim()) || isDeleting}
-              >
-                {isSaving ? '저장 중...' : '저장'}
-              </button>
-            </div>
+            <button
+              type="submit"
+              className="modal-save-btn"
+              disabled={isSaving || (packType === 'word' ? (!word.trim() || !mean.trim()) : !front.trim())}
+            >
+              {isSaving ? '저장 중...' : '저장'}
+            </button>
           </div>
         </form>
       </div>
@@ -251,4 +223,4 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   );
 }
 
-export default CardEditModal;
+export default CardAddModal;

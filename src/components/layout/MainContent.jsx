@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { formatDate, formatNextReviewTime } from '../utils';
-import CardAddModal from './CardAddModal';
-import CardEditModal from './CardEditModal';
-import PackAddModal from './PackAddModal';
-import PackEditModal from './PackEditModal';
-import { packAPI, cardAPI } from '../api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { formatDate, formatNextReviewTime } from '../../utils';
+import CardAddModal from '../modals/CardAddModal';
+import CardEditModal from '../modals/CardEditModal';
+import PackAddModal from '../modals/PackAddModal';
+import PackEditModal from '../modals/PackEditModal';
+import { packAPI, cardAPI } from '../../api';
 
 function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToPacks, onCardAdd, onCardUpdate, onCardDelete, onPackAdd, onPackUpdate, onPackDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh }) {
   const [showCardAddModal, setShowCardAddModal] = useState(false);
@@ -13,6 +13,37 @@ function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToP
   const [showPackAddModal, setShowPackAddModal] = useState(false);
   const [showPackEditModal, setShowPackEditModal] = useState(false);
   const [selectedPackForEdit, setSelectedPackForEdit] = useState(null);
+  const [deckStats, setDeckStats] = useState({ totalCards: 0, dueCards: 0, masteredCards: 0 });
+
+  // 덱 통계 로드
+  useEffect(() => {
+    if (deck && packs.length > 0) {
+      loadDeckStats();
+    }
+  }, [deck, packs]);
+
+  const loadDeckStats = async () => {
+    try {
+      let totalCards = 0;
+      let dueCards = 0;
+      let masteredCards = 0;
+
+      for (const pack of packs) {
+        const packCards = await cardAPI.getByPackId(pack.id);
+        totalCards += packCards.length;
+
+        const packDueCards = await cardAPI.getDueCards(pack.id);
+        dueCards += packDueCards.length;
+
+        // 마스터된 카드 (interval이 30일 이상)
+        masteredCards += packCards.filter(c => c.interval >= 30).length;
+      }
+
+      setDeckStats({ totalCards, dueCards, masteredCards });
+    } catch (error) {
+      console.error('덱 통계 로드 실패:', error);
+    }
+  };
   if (!deck) {
     return (
       <div className="main-content">
@@ -67,9 +98,6 @@ function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToP
               }}
             />
           </div>
-          <div className="content-meta-row">
-            <div className="content-meta">{formatDate(selectedPack.created_at)}</div>
-          </div>
         </div>
         <div className="content-body"></div>
 
@@ -105,6 +133,23 @@ function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToP
         {deck.description && (
           <div className="content-description">{deck.description}</div>
         )}
+
+        {/* 덱 통계 */}
+        <div className="deck-stats">
+          <div className="deck-stat-item">
+            <span className="deck-stat-label">총 카드</span>
+            <span className="deck-stat-value">{deckStats.totalCards}</span>
+          </div>
+          <div className="deck-stat-item">
+            <span className="deck-stat-label">복습 대기</span>
+            <span className="deck-stat-value">{deckStats.dueCards}</span>
+          </div>
+          <div className="deck-stat-item">
+            <span className="deck-stat-label">팩</span>
+            <span className="deck-stat-value">{packs.length}</span>
+          </div>
+        </div>
+
         <div className="packs-container">
           <PacksTable
             packs={packs}
@@ -170,8 +215,7 @@ function PacksTable({ packs, onPackSelect, onAddClick, onEditClick }) {
         <tr>
           <th>Pack</th>
           <th>Description</th>
-          <th>Type</th>
-          <th>Date</th>
+          <th>Status</th>
         </tr>
       </thead>
       <tbody>
@@ -183,35 +227,27 @@ function PacksTable({ packs, onPackSelect, onAddClick, onEditClick }) {
               </div>
             </td>
             <td>{pack.description || ''}</td>
-            <td>{pack.type === 'word' ? 'Word' : 'Basic'}</td>
             <td>
-              <div className="date-cell-wrapper">
-                <span className="date-text">{formatDate(pack.created_at)}</span>
-                <div className="date-right-content">
-                  <span
-                    className="menu-icon"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEditClick(pack.id);
-                    }}
-                    title="Pack 설정"
-                  >
-                    ⋯
-                  </span>
-                  <span className={`csv-status-indicator ${!pack.csv_path ? 'disconnected' :
-                    pack.csv_exists === false ? 'broken' : 'connected'
-                    }`} title={
-                      !pack.csv_path ? 'CSV 연동 안됨' :
-                        pack.csv_exists === false ? 'CSV 파일을 찾을 수 없음 (재연동 필요)' : 'CSV 연동됨'
-                    }></span>
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className={`csv-status-tag ${!pack.csv_path ? 'disconnected' : pack.csv_exists === false ? 'broken' : 'connected'}`}>
+                  {!pack.csv_path ? 'Disconnected' : pack.csv_exists === false ? 'Broken' : 'Connected'}
+                </span>
+                <span
+                  className="menu-icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditClick(pack.id);
+                  }}
+                  title="Pack 설정"
+                >
+                  ⋯
+                </span>
               </div>
             </td>
           </tr>
         ))}
         <tr className="add-pack-row" onClick={onAddClick}>
           <td><span className="add-icon">+</span> Pack 추가</td>
-          <td></td>
           <td></td>
           <td></td>
         </tr>
@@ -221,7 +257,7 @@ function PacksTable({ packs, onPackSelect, onAddClick, onEditClick }) {
 }
 
 function CardsTable({ cards, packType, onAddClick, onEditClick }) {
-  const ITEMS_PER_PAGE = 15;
+  const ITEMS_PER_PAGE = 10;
   const [currentPage, setCurrentPage] = useState(1);
 
   // 전체 페이지 수 계산
@@ -246,27 +282,47 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
 
   return (
     <div>
+      {/* 페이지네이션 - 상단 */}
+      {totalPages > 1 && (
+        <div className="pagination pagination-top">
+          <div className="pagination-info">
+            {currentPage} / {totalPages} (총 {cards.length}개)
+          </div>
+          <button
+            className="pagination-btn"
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+          >
+            ←
+          </button>
+          <button
+            className="pagination-btn"
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+          >
+            →
+          </button>
+        </div>
+      )}
+
       <table className="packs-table">
         <thead>
           <tr>
             {packType === 'word' ? (
               <>
-                <th>순번</th>
+                <th className="narrow">#</th>
                 <th>단어</th>
-                <th>발음</th>
                 <th>의미</th>
-                <th>예문</th>
                 <th>Date</th>
-                <th>복습 일자</th>
+                <th>복습</th>
               </>
             ) : (
               <>
-                <th>순번</th>
+                <th className="narrow">#</th>
                 <th>Front</th>
                 <th>Back</th>
-                <th>Type</th>
                 <th>Date</th>
-                <th>복습 일자</th>
+                <th>복습</th>
               </>
             )}
           </tr>
@@ -276,15 +332,13 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
             <tr key={card.id}>
               {packType === 'word' ? (
                 <>
-                  <td>{startIndex + index + 1}</td>
+                  <td className="narrow">{startIndex + index + 1}</td>
                   <td>
                     <div className="pack-name-wrapper">
                       <span className="pack-name">{card.word || card.front}</span>
                     </div>
                   </td>
-                  <td>{card.pronounce || ''}</td>
                   <td>{card.mean || ''}</td>
-                  <td>{card.example || ''}</td>
                   <td>
                     <div className="date-cell-wrapper">
                       <span className="date-text">{formatDate(card.created_at)}</span>
@@ -308,14 +362,13 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
                 </>
               ) : (
                 <>
-                  <td>{startIndex + index + 1}</td>
+                  <td className="narrow">{startIndex + index + 1}</td>
                   <td>
                     <div className="pack-name-wrapper">
                       <span className="pack-name">{card.front}</span>
                     </div>
                   </td>
                   <td>{card.back || ''}</td>
-                  <td>{card.card_type || 'basic'}</td>
                   <td>
                     <div className="date-cell-wrapper">
                       <span className="date-text">{formatDate(card.created_at)}</span>
@@ -341,53 +394,14 @@ function CardsTable({ cards, packType, onAddClick, onEditClick }) {
             </tr>
           ))}
           <tr className="add-pack-row" onClick={onAddClick}>
-            <td><span className="add-icon">+</span> Card 추가</td>
-            {packType === 'word' ? (
-              <>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-              </>
-            ) : (
-              <>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-              </>
-            )}
+            <td className="narrow"><span className="add-icon">+</span></td>
+            <td>Card 추가</td>
+            <td></td>
+            <td></td>
+            <td></td>
           </tr>
         </tbody>
       </table>
-
-      {/* 페이지네이션 */}
-      {totalPages > 1 && (
-        <div className="pagination">
-          <button
-            className="pagination-btn"
-            onClick={() => handlePageChange(currentPage - 1)}
-            disabled={currentPage === 1}
-          >
-            ← 이전
-          </button>
-
-          <div className="pagination-info">
-            {currentPage} / {totalPages} (총 {cards.length}개)
-          </div>
-
-          <button
-            className="pagination-btn"
-            onClick={() => handlePageChange(currentPage + 1)}
-            disabled={currentPage === totalPages}
-          >
-            다음 →
-          </button>
-        </div>
-      )}
     </div>
   );
 }

@@ -30,7 +30,7 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onStartGam
     <div className="sidebar">
       <div className="sidebar-header" onClick={handleLogoClick}>
         <div className="logo-text">
-          NyangKi
+          냥키
         </div>
       </div>
 
