@@ -20,14 +20,15 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
         return [];
     });
     const [selectedDeckId, setSelectedDeckId] = useState(null);
-    const [expandedDeckId, setExpandedDeckId] = useState(null);
+    const [expandedDeckIds, setExpandedDeckIds] = useState([]);
+    // 학습모드에서 펼쳐진 덱 정보를 저장할 배열
     const [deckPacks, setDeckPacks] = useState({}); // { deckId: [packs] }
     const [dueCardCounts, setDueCardCounts] = useState({}); // { packId: count }
     const [loading, setLoading] = useState(false);
     const [totalDueCards, setTotalDueCards] = useState(0);
 
-    // Logic : 이전 선택 정보 (selectedPacksIds) 가 있으면 해당 덱 자동 선택
-    // -- 컴포넌트가 처음 랜더링될 때 이전 선택 정보를 LocalStorage에서 복원해 사용자 경험을 개선한다. -- 
+    // Note1. 기존에 선택된 팩 정보를 확인해 자동 토글 
+    // 기존에 선택했던 팩이 있는 덱 리스트를 탐색해 데이터를 로드한다
     useEffect(() => {
         if (selectedPackIds.length > 0 && decks.length > 0) {
             const restoreSelection = async () => {
@@ -36,30 +37,35 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
 
                         // 현재 선택된 덱의 목록을 API로 호출한 뒤 selectedPackIds에 포함된 팩이
                         // 정말 목록에 있는지 검증한다. 
-                        // some?
-                        const packs = await packAPI.getByDeckId(deck.id);
+
+                        const packs = await packAPI.getByDeckId(deck.id); // 현재 선택된 덱의 목록을 API로 호출
                         const hasSelectedPack = packs.some(pack => selectedPackIds.includes(pack.id));
 
+                        // packs.some -> 배열의 요소 중 하나라도 조건을 만족하면 true, 
+                        // 모두 만족하지 않으면 false 
+                        // packs 배열의 원소중 하나라도 selectedPacksId에 포함되어 있는지 확인한다. 
+                        // selectedPacksIds = 이전에 사용자가 선택했던 팩의 목록 
+
                         if (hasSelectedPack) {
-                            setSelectedDeckId(deck.id);
-                            setExpandedDeckId(deck.id);
+
+                            // UI에 표시하기 위해서 팩 목록을 저장한다. 
                             setDeckPacks(prev => ({ ...prev, [deck.id]: packs }));
 
                             // 모든 복습할 카드의 수를 계산한다. (UI 표기 용도))
-                            // .then()? - 상태 저장? 어케 하는거지 
                             packs.forEach(pack => {
                                 cardAPI.getDueCards(pack.id)
                                     .then(dueCards => {
                                         setDueCardCounts(prev => ({ ...prev, [pack.id]: dueCards.length }));
                                     });
                             });
-                            break;
+
                         }
                     }
 
                     catch (error) {
                         console.error('덱 정보 로드 실패:', error);
                     }
+
                 }
             };
             restoreSelection();
@@ -92,12 +98,14 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
         }
     }, [selectedDeckId, deckPacks]);
 
-    // Deck 확장/축소 토글
+    // Deck 확장/축소 토글 스위치
     const toggleDeck = async (deckId) => {
-        if (expandedDeckId === deckId) {
-            setExpandedDeckId(null);
+        if (expandedDeckIds.includes(deckId)) {
+            // 덱이 이미 확장되어 있으면 축소
+            setExpandedDeckIds(prev => prev.filter(id => id !== deckId));
         } else {
-            setExpandedDeckId(deckId);
+            // 덱이 축소되어 있으면 확장
+            setExpandedDeckIds(prev => [...prev, deckId]);
             setSelectedDeckId(deckId);
         }
     };
@@ -169,55 +177,66 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
                     {decks.length === 0 ? (
                         <div className="game-mode-empty">덱이 없습니다.</div>
                     ) : (
-                        decks.map(deck => (
-                            <div key={deck.id} className="game-mode-deck-item">
-                                <div
-                                    className="game-mode-deck-header"
-                                    onClick={() => toggleDeck(deck.id)}
-                                >
-                                    <span className="game-mode-deck-toggle">
-                                        {expandedDeckId === deck.id ? '▼' : '▶'}
-                                    </span>
-                                    <span className="game-mode-deck-name">{deck.name}</span>
-                                </div>
+                        decks.map(deck => {
+                            // 선택한 팩이 이 덱에 있는지 확인
+                            const packs = deckPacks[deck.id] || [];
+                            const hasSelectedPack = packs.some(pack => selectedPackIds.includes(pack.id));
 
-                                {expandedDeckId === deck.id && (
-                                    <div className="game-mode-pack-list">
-                                        {loading ? (
-                                            <div className="game-mode-loading">로딩 중...</div>
-                                        ) : (
-                                            <>
-                                                {(deckPacks[deck.id] || []).length > 0 && (
-                                                    <div className="game-mode-pack-actions">
-                                                        <button onClick={() => selectAllPacks(deck.id)} className="game-mode-pack-action-btn">전체</button>
-                                                        <button onClick={deselectAllPacks} className="game-mode-pack-action-btn">해제</button>
-                                                    </div>
-                                                )}
-                                                {(deckPacks[deck.id] || []).length === 0 ? (
-                                                    <div className="game-mode-empty-inline">Pack이 없습니다.</div>
-                                                ) : (
-                                                    (deckPacks[deck.id] || []).map(pack => (
-                                                        <label key={pack.id} className="game-mode-pack-item">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={selectedPackIds.includes(pack.id)}
-                                                                onChange={() => togglePack(pack.id, deck.id)}
-                                                            />
-                                                            <span className="game-mode-pack-name">{pack.name}</span>
-                                                            <span className="game-mode-pack-due-count">
-                                                                {dueCardCounts[pack.id] !== undefined
-                                                                    ? dueCardCounts[pack.id]
-                                                                    : '...'}
-                                                            </span>
-                                                        </label>
-                                                    ))
-                                                )}
-                                            </>
-                                        )}
+                            return (
+                                <div key={deck.id} className="game-mode-deck-item">
+                                    <div
+                                        className="game-mode-deck-header"
+                                        onClick={() => toggleDeck(deck.id)}
+                                    >
+                                        <span className="game-mode-deck-toggle">
+                                            {expandedDeckIds.includes(deck.id) ? '▼' : '▶'}
+                                        </span>
+                                        <span
+                                            className="game-mode-deck-name"
+                                            style={{ fontWeight: hasSelectedPack ? 'bold' : 'normal' }}
+                                        >
+                                            {deck.name}
+                                        </span>
                                     </div>
-                                )}
-                            </div>
-                        ))
+
+                                    {expandedDeckIds.includes(deck.id) && (
+                                        <div className="game-mode-pack-list">
+                                            {loading ? (
+                                                <div className="game-mode-loading">로딩 중...</div>
+                                            ) : (
+                                                <>
+                                                    {(deckPacks[deck.id] || []).length > 0 && (
+                                                        <div className="game-mode-pack-actions">
+                                                            <button onClick={() => selectAllPacks(deck.id)} className="game-mode-pack-action-btn">전체</button>
+                                                            <button onClick={deselectAllPacks} className="game-mode-pack-action-btn">해제</button>
+                                                        </div>
+                                                    )}
+                                                    {(deckPacks[deck.id] || []).length === 0 ? (
+                                                        <div className="game-mode-empty-inline">Pack이 없습니다.</div>
+                                                    ) : (
+                                                        (deckPacks[deck.id] || []).map(pack => (
+                                                            <label key={pack.id} className="game-mode-pack-item">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={selectedPackIds.includes(pack.id)}
+                                                                    onChange={() => togglePack(pack.id, deck.id)}
+                                                                />
+                                                                <span className="game-mode-pack-name">{pack.name}</span>
+                                                                <span className="game-mode-pack-due-count">
+                                                                    {dueCardCounts[pack.id] !== undefined
+                                                                        ? dueCardCounts[pack.id]
+                                                                        : '...'}
+                                                                </span>
+                                                            </label>
+                                                        ))
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })
                     )}
                 </div>
             </div>
