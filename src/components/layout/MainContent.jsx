@@ -6,7 +6,7 @@ import PackAddModal from '../modals/PackAddModal';
 import PackEditModal from '../modals/PackEditModal';
 import { packAPI, cardAPI } from '../../api';
 
-function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToPacks, onCardAdd, onCardUpdate, onCardDelete, onPackAdd, onPackUpdate, onPackDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh }) {
+function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackSelect, onBackToPacks, onCardAdd, onCardUpdate, onCardDelete, onPackAdd, onPackUpdate, onPackDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh }) {
   const [showCardAddModal, setShowCardAddModal] = useState(false);
   const [showCardEditModal, setShowCardEditModal] = useState(false);
   const [selectedCardForEdit, setSelectedCardForEdit] = useState(null);
@@ -44,6 +44,63 @@ function MainContent({ deck, packs, selectedPack, cards, onPackSelect, onBackToP
       console.error('덱 통계 로드 실패:', error);
     }
   };
+  // 즐겨찾기 뷰 (selectedDeckId가 'favorites'일 때)
+  if (selectedDeckId === 'favorites') {
+    // 카드가 없는 경우
+    if (!cards || cards.length === 0) {
+      return (
+        <div className="main-content">
+          <div className="content-header">
+            <div className="content-title">즐겨찾기</div>
+            <div className="content-description">즐겨찾기한 단어가 없습니다</div>
+            <div className="packs-container"></div>
+          </div>
+          <div className="content-body"></div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="main-content">
+        <div className="content-header">
+          <div className="content-title">즐겨찾기</div>
+          <div className="content-description">{cards.length}개의 단어가 저장되어 있습니다</div>
+          <div className="packs-container">
+            <CardsTable
+              cards={cards}
+              packType="word"
+              onAddClick={() => {}}
+              onEditClick={async (cardId) => {
+                try {
+                  const card = await cardAPI.getById(cardId);
+                  setSelectedCardForEdit(card);
+                  setShowCardEditModal(true);
+                } catch (error) {
+                  console.error('Card 로드 실패:', error);
+                  alert('Card 정보를 불러오는데 실패했습니다.');
+                }
+              }}
+            />
+          </div>
+        </div>
+        <div className="content-body"></div>
+
+        {showCardEditModal && selectedCardForEdit && (
+          <CardEditModal
+            cardId={selectedCardForEdit.id}
+            card={selectedCardForEdit}
+            onClose={() => {
+              setShowCardEditModal(false);
+              setSelectedCardForEdit(null);
+            }}
+            onSave={onCardUpdate}
+            onDelete={onCardDelete}
+          />
+        )}
+      </div>
+    );
+  }
+
   if (!deck) {
     return (
       <div className="main-content">

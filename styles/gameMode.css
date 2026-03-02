@@ -310,6 +310,25 @@
     color: var(--text-muted);
 }
 
+.game-mode-favorite-btn {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 8px;
+    transition: color 0.15s;
+    line-height: 1;
+}
+
+.game-mode-favorite-btn:hover {
+    color: var(--accent-primary);
+}
+
+.game-mode-favorite-btn.active {
+    color: #ffd700;
+}
+
 /* 중앙 콘텐츠 영역 */
 .game-mode-main-area {
     flex: 1;

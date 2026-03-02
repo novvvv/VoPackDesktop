@@ -257,6 +257,7 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
     const [wrongCount, setWrongCount] = useState(0);
     const [isReviewing, setIsReviewing] = useState(false);
     const [currentImagePath, setCurrentImagePath] = useState(null);
+    const [isFavorite, setIsFavorite] = useState(false);
 
     if (cards.length === 0) {
         return (
@@ -369,6 +370,23 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
         }
     }, [currentCard]);
 
+    // 현재 카드의 즐겨찾기 상태 로드
+    useEffect(() => {
+        if (currentCard) {
+            setIsFavorite(currentCard.is_favorite === 1);
+        }
+    }, [currentCard]);
+
+    // 즐겨찾기 토글 핸들러
+    const handleToggleFavorite = async () => {
+        try {
+            const updatedCard = await cardAPI.toggleFavorite(currentCard.id);
+            setIsFavorite(updatedCard.is_favorite === 1);
+        } catch (error) {
+            console.error('즐겨찾기 토글 실패:', error);
+        }
+    };
+
     const handleQualitySelect = async (quality) => {
         if (isReviewing) return;
 
@@ -389,6 +407,7 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
                 setShowPronounce(false);
                 setShowMean(false);
                 setShowBack(false);
+                setIsFavorite(false); // 다음 카드로 이동 시 즐겨찾기 상태 초기화
             }
         } catch (error) {
             console.error('카드 복습 처리 실패:', error);
@@ -414,6 +433,13 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
                 <div className="game-mode-progress-info">
                     {currentIndex + 1} / {cards.length}
                 </div>
+                <button 
+                    className={`game-mode-favorite-btn ${isFavorite ? 'active' : ''}`}
+                    onClick={handleToggleFavorite}
+                    title={isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+                >
+                    {isFavorite ? '★' : '☆'}
+                </button>
             </div>
 
             {/* 중앙 콘텐츠 영역 */}

@@ -85,6 +85,16 @@ function setupCardHandlers() {
       return { success: false, error: error.message };
     }
   });
+
+  // 즐겨찾기 토글
+  ipcMain.handle('card:toggleFavorite', (event, cardId) => {
+    return Card.toggleFavorite(cardId);
+  });
+
+  // 즐겨찾기된 모든 카드 조회
+  ipcMain.handle('card:getFavorites', (event) => {
+    return Card.getFavorites();
+  });
 }
 
 module.exports = setupCardHandlers;

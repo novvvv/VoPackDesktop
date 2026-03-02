@@ -31,7 +31,10 @@ export const cardAPI = {
   getDueCardsByDeckId: (deckId) => ipcRenderer.invoke('card:getDueCardsByDeckId', deckId),
   resetAll: () => ipcRenderer.invoke('card:resetAll'), // 모든 카드의 SM2 데이터 초기화
   // 이미지 관련
-  uploadImage: (sourcePath, cardId) => ipcRenderer.invoke('card:uploadImage', sourcePath, cardId) // 이미지 파일 업로드 및 저장
+  uploadImage: (sourcePath, cardId) => ipcRenderer.invoke('card:uploadImage', sourcePath, cardId), // 이미지 파일 업로드 및 저장
+  // 즐겨찾기 관련
+  toggleFavorite: (cardId) => ipcRenderer.invoke('card:toggleFavorite', cardId), // 즐겨찾기 토글
+  getFavorites: () => ipcRenderer.invoke('card:getFavorites') // 즐겨찾기된 모든 카드 조회
 };
 
 // CSV 관련 API

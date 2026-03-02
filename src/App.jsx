@@ -94,6 +94,21 @@ function App() {
     }
   }, [selectedPackId]);
 
+  // ** 즐겨찾기 선택 시 자동으로 카드 로드 **
+  useEffect(() => {
+    if (selectedDeckId === 'favorites') {
+      const loadFavorites = async () => {
+        try {
+          const favoriteCards = await cardAPI.getFavorites();
+          setCards(favoriteCards);
+        } catch (error) {
+          console.error('즐겨찾기 로드 실패:', error);
+        }
+      };
+      loadFavorites();
+    }
+  }, [selectedDeckId]);
+
   async function loadDecks() {
     try {
       const decksData = await deckAPI.getAll();
@@ -152,6 +167,18 @@ function App() {
     setCards([]);
   }
 
+  // [method::handler] handleFavoritesClick : 즐겨찾기 클릭 핸들러
+  function handleFavoritesClick() {
+    // 상태를 먼저 업데이트 (useEffect가 자동으로 카드 로드)
+    setCurrentView('main');
+    setSelectedDeckId('favorites');
+    setSelectedDeck(null);
+    setPacks([]);
+    setSelectedPackId(null);
+    setSelectedPack(null);
+    // cards는 useEffect에서 자동으로 로드됨
+  }
+
   // [method::handler] handleStartGame : 게임 시작 핸들러
   function handleStartGame() {
     setIsGameMode(true);
@@ -160,7 +187,7 @@ function App() {
   // [method::handler] handleExitGame : 게임 종료 핸들러
   async function handleExitGame() {
     setIsGameMode(false);
-    
+
     // 통계 즉시 갱신
     refreshStats();
 
@@ -168,7 +195,7 @@ function App() {
     if (selectedPackId) {
       await loadCards(selectedPackId);
     }
-    
+
     // 통계 다시 갱신 (데이터 로드 후)
     refreshStats();
   }
@@ -190,7 +217,7 @@ function App() {
       let newCard;
       if (!skipCreate) {
         newCard = await cardAPI.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, null);
-        
+
         // 이미지가 선택되어 있으면 업로드
         if (imagePath && newCard?.id) {
           try {
@@ -227,6 +254,11 @@ function App() {
       if (selectedPackId) {
         await loadCards(selectedPackId);
       }
+      // 즐겨찾기 뷰인 경우 즐겨찾기 목록 다시 로드
+      if (selectedDeckId === 'favorites') {
+        const favoriteCards = await cardAPI.getFavorites();
+        setCards(favoriteCards);
+      }
     } catch (error) {
       console.error('Card 수정 실패:', error);
       throw error;
@@ -240,6 +272,11 @@ function App() {
       // Card 삭제 후 현재 Pack의 카드 목록 다시 로드
       if (selectedPackId) {
         await loadCards(selectedPackId);
+      }
+      // 즐겨찾기 뷰인 경우 즐겨찾기 목록 다시 로드
+      if (selectedDeckId === 'favorites') {
+        const favoriteCards = await cardAPI.getFavorites();
+        setCards(favoriteCards);
       }
       // RightSidebar 통계 갱신
       refreshStats();
@@ -421,6 +458,7 @@ function App() {
         onLogoClick={handleGoToDashboard}
         onDeckEdit={handleDeckEditClick}
         onDeckAdd={handleDeckAddClick}
+        onFavoritesClick={handleFavoritesClick}
       />
       {currentView === 'dashboard' ? (
         <Dashboard
@@ -439,6 +477,7 @@ function App() {
           packs={packs}
           selectedPack={selectedPack}
           cards={cards}
+          selectedDeckId={selectedDeckId}
           onPackSelect={handlePackSelect}
           onBackToPacks={handleBackToPacks}
           onCardAdd={handleCardAdd}

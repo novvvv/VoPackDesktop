@@ -220,6 +220,17 @@ function initializeDatabase() {
       console.error('마이그레이션 오류:', error);
     }
   }
+
+  // cards 테이블에 즐겨찾기 필드 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN is_favorite INTEGER DEFAULT 0
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
 }
 
 // 앱 시작 시 데이터베이스 초기화

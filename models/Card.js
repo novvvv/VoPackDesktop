@@ -135,6 +135,32 @@ class Card {
 
     return result.changes; // 초기화된 카드 수 반환
   }
+
+  // 즐겨찾기 토글
+  static toggleFavorite(cardId) {
+    const card = this.getById(cardId);
+    if (!card) {
+      throw new Error('Card not found');
+    }
+    
+    const newFavoriteValue = card.is_favorite ? 0 : 1;
+    db.prepare(`
+      UPDATE cards 
+      SET is_favorite = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(newFavoriteValue, cardId);
+
+    return this.getById(cardId);
+  }
+
+  // 즐겨찾기된 모든 카드 조회
+  static getFavorites() {
+    return db.prepare(`
+      SELECT * FROM cards 
+      WHERE is_favorite = 1 
+      ORDER BY updated_at DESC
+    `).all();
+  }
 }
 
 module.exports = Card;

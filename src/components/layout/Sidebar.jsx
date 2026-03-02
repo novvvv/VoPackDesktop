@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick, onDeckEdit, onDeckAdd }) {
+function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick, onDeckEdit, onDeckAdd, onFavoritesClick }) {
 
   const handleEditClick = (e, deckId) => {
     e.stopPropagation();
@@ -66,6 +66,20 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick
           }}
         >
           <span className="game-mode-text">게임모드</span>
+        </div>
+      </div>
+
+      <div className="sidebar-section">
+        <div className="section-title">즐겨찾기</div>
+        <div
+          className={`file-item ${selectedDeckId === 'favorites' ? 'active' : ''}`}
+          onClick={() => {
+            if (onFavoritesClick) {
+              onFavoritesClick();
+            }
+          }}
+        >
+          <span className="deck-name">⭐ 즐겨찾기</span>
         </div>
       </div>
     </div>
