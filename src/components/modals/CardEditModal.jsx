@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { packAPI } from '../../api';
+import { packAPI, systemAPI, cardAPI } from '../../api';
 
 function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   const [packType, setPackType] = useState('basic');
@@ -13,6 +13,9 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [selectedImagePath, setSelectedImagePath] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [currentImagePath, setCurrentImagePath] = useState(card?.image_path || null);
 
   useEffect(() => {
     async function loadPack() {
@@ -38,6 +41,15 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
       setMean(card.mean || '');
       setExample(card.example || '');
       setExampleMean(card.example_mean || '');
+      setCurrentImagePath(card.image_path || null);
+      // 기존 이미지가 있으면 미리보기 설정
+      if (card.image_path) {
+        systemAPI.getImageAbsolutePath(card.image_path).then(result => {
+          if (result.success && result.path) {
+            setImagePreview(`file://${result.path}`);
+          }
+        });
+      }
       loadPack();
     }
   }, [card]);
@@ -63,6 +75,21 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
 
     setIsSaving(true);
     try {
+      let imagePath = currentImagePath;
+
+      // 새 이미지가 선택되어 있으면 업로드
+      if (selectedImagePath) {
+        try {
+          const uploadResult = await cardAPI.uploadImage(selectedImagePath, cardId);
+          if (uploadResult.success) {
+            imagePath = uploadResult.imagePath;
+          }
+        } catch (error) {
+          console.error('이미지 업로드 실패:', error);
+          alert('이미지 업로드에 실패했습니다. 카드는 저장되지만 이미지는 업데이트되지 않았습니다.');
+        }
+      }
+
       if (packType === 'word') {
         await onSave(
           cardId,
@@ -73,7 +100,8 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
           pronounce.trim() || null,
           mean.trim() || null,
           example.trim() || null,
-          exampleMean.trim() || null
+          exampleMean.trim() || null,
+          imagePath
         );
       } else {
         await onSave(
@@ -81,7 +109,8 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
           front.trim(),
           back.trim(),
           'basic',
-          null, null, null, null, null
+          null, null, null, null, null,
+          imagePath
         );
       }
       onClose();
@@ -112,6 +141,26 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
 
   const handleCancel = () => {
     onClose();
+  };
+
+  const handleSelectImage = async () => {
+    try {
+      const result = await systemAPI.selectImageFile();
+      if (result.success && result.filePath) {
+        setSelectedImagePath(result.filePath);
+        // 이미지 미리보기용 경로 생성 (file:// 프로토콜)
+        setImagePreview(`file://${result.filePath}`);
+      }
+    } catch (error) {
+      console.error('이미지 선택 실패:', error);
+      alert('이미지 선택에 실패했습니다.');
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedImagePath(null);
+    setImagePreview(null);
+    setCurrentImagePath(null);
   };
 
   if (loading) {
@@ -216,6 +265,65 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               </div>
             </>
           )}
+
+          {/* 이미지 업로드 섹션 */}
+          <div className="modal-field">
+            <label>이미지 (선택사항)</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {imagePreview ? (
+                <div style={{ position: 'relative', display: 'inline-block' }}>
+                  <img 
+                    src={imagePreview} 
+                    alt="미리보기" 
+                    style={{ 
+                      maxWidth: '100%', 
+                      maxHeight: '200px', 
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-light)'
+                    }} 
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    style={{
+                      position: 'absolute',
+                      top: '8px',
+                      right: '8px',
+                      background: 'rgba(0, 0, 0, 0.7)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: '28px',
+                      height: '28px',
+                      cursor: 'pointer',
+                      fontSize: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                onClick={handleSelectImage}
+                disabled={isSaving || isDeleting}
+                style={{
+                  padding: '8px 16px',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '6px',
+                  background: 'var(--bg-secondary)',
+                  color: 'var(--text-primary)',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                {imagePreview ? '이미지 변경' : '이미지 선택'}
+              </button>
+            </div>
+          </div>
 
           <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
             <button

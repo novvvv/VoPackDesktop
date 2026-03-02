@@ -1,11 +1,6 @@
 import React from 'react';
 
-function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onStartGame, onLogoClick, onDeckEdit, onDeckAdd }) {
-
-  const handleStudyClick = (e, deckId) => {
-    e.stopPropagation();
-    onStartStudy(deckId);
-  };
+function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick, onDeckEdit, onDeckAdd }) {
 
   const handleEditClick = (e, deckId) => {
     e.stopPropagation();
@@ -51,31 +46,11 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartStudy, onStartGam
               >
                 ⋯
               </span>
-              <button
-                className="study-btn"
-                onClick={(e) => handleStudyClick(e, deck.id)}
-                title="학습 시작"
-              >
-                ▶
-              </button>
             </div>
           </div>
         ))}
         <div className="file-item add-deck-item" onClick={handleAddDeckClick}>
           <span className="add-deck-text">+ Deck 추가</span>
-        </div>
-        <div
-          className="file-item auto-study-item"
-          onClick={() => {
-            // 덱이 있으면 첫 번째 덱으로 학습 시작, 없으면 알림
-            if (decks && decks.length > 0) {
-              onStartStudy(decks[0].id);
-            } else {
-              alert('학습할 덱이 없습니다. 먼저 덱을 추가해주세요.');
-            }
-          }}
-        >
-          <span className="auto-study-text">자동 학습</span>
         </div>
         <div
           className="file-item game-mode-item"

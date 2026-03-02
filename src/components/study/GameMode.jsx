@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { cardAPI, packAPI } from '../../api';
+import { cardAPI, packAPI, systemAPI } from '../../api';
+import StudyCandleChart from '../charts/StudyCandleChart';
+import WeeklyAddedWordsChart from '../charts/WeeklyAddedWordsChart';
 
 // Deck/Pack 선택 화면 (계층 구조)
 function DeckPackSelector({ decks, onStart, onCancel }) {
@@ -245,7 +247,7 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
 }
 
 // 게임 화면 (대시보드에 직접 표시)
-function GameScreen({ cards, onExit, onCardReviewed }) {
+function GameScreen({ cards, onExit, onCardReviewed, decks }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [showPronounce, setShowPronounce] = useState(false);
     const [showMean, setShowMean] = useState(false);
@@ -254,6 +256,7 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
     const [correctCount, setCorrectCount] = useState(0);
     const [wrongCount, setWrongCount] = useState(0);
     const [isReviewing, setIsReviewing] = useState(false);
+    const [currentImagePath, setCurrentImagePath] = useState(null);
 
     if (cards.length === 0) {
         return (
@@ -270,53 +273,101 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
         const accuracy = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
 
         return (
-            <div className="game-mode-complete">
-                <div className="game-mode-complete-header">
-                    <h2>게임 완료!</h2>
-                </div>
-                <div className="game-mode-complete-stats">
-                    <div className="game-mode-stat-item">
-                        <span className="game-mode-stat-value">{totalAnswered}</span>
-                        <span className="game-mode-stat-label">학습한 카드</span>
+            <div className="game-mode-screen" style={{ overflowY: 'auto' }}>
+                <div className="game-mode-complete" style={{ position: 'relative', top: '0', left: '0', transform: 'none', margin: '40px auto', width: '100%', maxWidth: '900px' }}>
+                    <div className="game-mode-complete-header">
+                        <h2>게임 완료!</h2>
                     </div>
-                    <div className="game-mode-stat-item">
-                        <span className="game-mode-stat-value">{correctCount}</span>
-                        <span className="game-mode-stat-label">정답</span>
+                    <div className="game-mode-complete-stats">
+                        <div className="game-mode-stat-item">
+                            <span className="game-mode-stat-value">{totalAnswered}</span>
+                            <span className="game-mode-stat-label">학습한 카드</span>
+                        </div>
+                        <div className="game-mode-stat-item">
+                            <span className="game-mode-stat-value">{correctCount}</span>
+                            <span className="game-mode-stat-label">정답</span>
+                        </div>
+                        <div className="game-mode-stat-item">
+                            <span className="game-mode-stat-value">{wrongCount}</span>
+                            <span className="game-mode-stat-label">오답</span>
+                        </div>
+                        <div className="game-mode-stat-item">
+                            <span className="game-mode-stat-value">{accuracy}%</span>
+                            <span className="game-mode-stat-label">정답률</span>
+                        </div>
                     </div>
-                    <div className="game-mode-stat-item">
-                        <span className="game-mode-stat-value">{wrongCount}</span>
-                        <span className="game-mode-stat-label">오답</span>
+
+                    {/* 추가된 통계 차트 */}
+                    <div style={{ display: 'flex', gap: '24px', margin: '32px 0', width: '100%', height: '300px' }}>
+                        <div style={{ flex: 2 }}>
+                            <StudyCandleChart decks={decks} />
+                        </div>
+                        <div style={{ flex: 1 }}>
+                            <WeeklyAddedWordsChart />
+                        </div>
                     </div>
-                    <div className="game-mode-stat-item">
-                        <span className="game-mode-stat-value">{accuracy}%</span>
-                        <span className="game-mode-stat-label">정답률</span>
+
+                    <div className="game-mode-complete-actions">
+                        <button className="game-mode-restart-btn" onClick={() => {
+                            setCurrentIndex(0);
+                            setShowPronounce(false);
+                            setShowMean(false);
+                            setShowBack(false);
+                            setCompleted(false);
+                            setCorrectCount(0);
+                            setWrongCount(0);
+                            setCurrentImagePath(null);
+                        }}>
+                            다시 하기
+                        </button>
+                        <button className="game-mode-exit-btn" onClick={() => {
+                            // 상태 초기화 후 종료
+                            setCurrentIndex(0);
+                            setShowPronounce(false);
+                            setShowMean(false);
+                            setShowBack(false);
+                            setCompleted(false);
+                            setCorrectCount(0);
+                            setWrongCount(0);
+                            setCurrentImagePath(null);
+                            // 약간의 딜레이 후 종료 (상태 초기화 완료 대기)
+                            setTimeout(() => {
+                                onExit();
+                            }, 50);
+                        }}>
+                            종료
+                        </button>
                     </div>
-                </div>
-                <div className="game-mode-complete-actions">
-                    <button className="game-mode-restart-btn" onClick={() => {
-                        setCurrentIndex(0);
-                        setShowPronounce(false);
-                        setShowMean(false);
-                        setShowBack(false);
-                        setCompleted(false);
-                        setCorrectCount(0);
-                        setWrongCount(0);
-                    }}>
-                        다시 하기
-                    </button>
-                    <button className="game-mode-exit-btn" onClick={onExit}>
-                        종료
-                    </button>
                 </div>
             </div>
         );
     }
 
     const currentCard = cards[currentIndex];
-    const progress = ((currentIndex + 1) / cards.length) * 100;
+    // 현재 카드 위치 기반 진행도 계산
+    const progress = cards.length > 0 ? ((currentIndex + 1) / cards.length) * 100 : 0;
     const isWordType = currentCard?.card_type === 'word';
     const hasPronounce = currentCard?.pronounce && currentCard.pronounce.trim();
     const hasMean = currentCard?.mean && currentCard.mean.trim();
+
+    // 현재 카드의 이미지 경로 로드
+    useEffect(() => {
+        if (currentCard?.image_path) {
+            systemAPI.getImageAbsolutePath(currentCard.image_path)
+                .then(result => {
+                    if (result.success && result.path) {
+                        setCurrentImagePath(`file://${result.path}`);
+                    } else {
+                        setCurrentImagePath(null);
+                    }
+                })
+                .catch(() => {
+                    setCurrentImagePath(null);
+                });
+        } else {
+            setCurrentImagePath(null);
+        }
+    }, [currentCard]);
 
     const handleQualitySelect = async (quality) => {
         if (isReviewing) return;
@@ -332,9 +383,6 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
             }
 
             if (currentIndex >= cards.length - 1) {
-                if (onCardReviewed) {
-                    onCardReviewed();
-                }
                 setCompleted(true);
             } else {
                 setCurrentIndex(prev => prev + 1);
@@ -352,6 +400,14 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
 
     return (
         <div className="game-mode-screen">
+            {/* 미니멀한 상단 진행도 바 */}
+            <div className="game-progress-minimal">
+                <div
+                    className="game-progress-minimal-bar"
+                    style={{ width: `${progress}%` }}
+                />
+            </div>
+
             {/* 상단 헤더 */}
             <div className="game-mode-screen-header">
                 <button className="game-mode-exit-btn-small" onClick={onExit}>✕</button>
@@ -364,6 +420,16 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
             <div className="game-mode-main-area">
                 {isWordType ? (
                     <>
+                        {/* 이미지 표시 */}
+                        {currentImagePath && (
+                            <div className="game-mode-image-container">
+                                <img
+                                    src={currentImagePath}
+                                    alt="카드 이미지"
+                                    className="game-mode-card-image"
+                                />
+                            </div>
+                        )}
                         <div className="game-mode-word">{currentCard.word || currentCard.front}</div>
                         {currentCard.example && (
                             <div className="game-mode-example">{currentCard.example}</div>
@@ -401,6 +467,16 @@ function GameScreen({ cards, onExit, onCardReviewed }) {
                     </>
                 ) : (
                     <>
+                        {/* 이미지 표시 */}
+                        {currentImagePath && (
+                            <div className="game-mode-image-container">
+                                <img
+                                    src={currentImagePath}
+                                    alt="카드 이미지"
+                                    className="game-mode-card-image"
+                                />
+                            </div>
+                        )}
                         <div className="game-mode-card-text">
                             {showBack ? currentCard.back : currentCard.front}
                         </div>
@@ -442,6 +518,16 @@ function GameMode({ decks, onExit, onCardReviewed }) {
     const [gamePhase, setGamePhase] = useState('select');
     const [gameCards, setGameCards] = useState([]);
     const [loading, setLoading] = useState(false);
+
+    // 게임 종료 핸들러 (상태 초기화 포함)
+    const handleExit = () => {
+        // 상태 초기화
+        setGamePhase('select');
+        setGameCards([]);
+        setLoading(false);
+        // 부모 컴포넌트의 onExit 호출
+        onExit();
+    };
 
     const handlePackSelect = async (selectedPackIds) => {
 
@@ -489,7 +575,7 @@ function GameMode({ decks, onExit, onCardReviewed }) {
             <DeckPackSelector
                 decks={decks}
                 onStart={handlePackSelect}
-                onCancel={onExit}
+                onCancel={handleExit}
             />
         );
     }
@@ -497,8 +583,9 @@ function GameMode({ decks, onExit, onCardReviewed }) {
     return (
         <GameScreen
             cards={gameCards}
-            onExit={onExit}
+            onExit={handleExit}
             onCardReviewed={onCardReviewed}
+            decks={decks}
         />
     );
 }

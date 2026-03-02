@@ -5,7 +5,6 @@ import Sidebar from './components/layout/Sidebar';
 import RightSidebar from './components/layout/RightSidebar';
 import MainContent from './components/layout/MainContent';
 import Dashboard from './components/layout/Dashboard';
-import StudyMode from './components/study/StudyMode';
 import GameMode from './components/study/GameMode';
 import DeckEditModal from './components/modals/DeckEditModal';
 import DeckAddModal from './components/modals/DeckAddModal';
@@ -31,11 +30,6 @@ function App() {
   const [selectedPackId, setSelectedPackId] = useState(null); // 선택된 Pack ID
   const [selectedPack, setSelectedPack] = useState(null); // 선택된 Pack 상세 정보
   const [cards, setCards] = useState([]); // 선택된 Pack의 Card 목록
-
-  // 학습 모드 관련 state
-  const [isStudyMode, setIsStudyMode] = useState(false); // 학습 모드 여부
-  const [studyDeckId, setStudyDeckId] = useState(null); // 학습할 덱 ID
-  const [studyPacks, setStudyPacks] = useState([]); // 학습할 덱의 Pack 목록
 
   // 게임 모드 관련 state
   const [isGameMode, setIsGameMode] = useState(false); // 게임 모드 여부
@@ -158,25 +152,6 @@ function App() {
     setCards([]);
   }
 
-  // [method::handler] handleStartStudy : 학습 시작 핸들러
-  function handleStartStudy() {
-    setIsStudyMode(true);
-  }
-
-  // [method::handler] handleExitStudy : 학습 종료 핸들러
-  async function handleExitStudy() {
-    setIsStudyMode(false);
-    setStudyDeckId(null);
-    setStudyPacks([]);
-
-    // 학습 종료 후 카드 목록 새로고침 (SM2 데이터 반영)
-    if (selectedPackId) {
-      await loadCards(selectedPackId);
-    }
-    // RightSidebar 통계 갱신
-    refreshStats();
-  }
-
   // [method::handler] handleStartGame : 게임 시작 핸들러
   function handleStartGame() {
     setIsGameMode(true);
@@ -185,12 +160,16 @@ function App() {
   // [method::handler] handleExitGame : 게임 종료 핸들러
   async function handleExitGame() {
     setIsGameMode(false);
+    
+    // 통계 즉시 갱신
+    refreshStats();
 
     // 게임 종료 후 카드 목록 새로고침 (SM2 데이터 반영)
     if (selectedPackId) {
       await loadCards(selectedPackId);
     }
-    // RightSidebar 통계 갱신
+    
+    // 통계 다시 갱신 (데이터 로드 후)
     refreshStats();
   }
 
@@ -205,9 +184,29 @@ function App() {
   }
 
   // [method::handler] handleCardAdd : Card 추가 핸들러
-  async function handleCardAdd(packId, front, back, cardType, word, pronounce, mean, example, exampleMean) {
+  async function handleCardAdd(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, skipCreate = false) {
     try {
-      await cardAPI.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
+      // skipCreate가 true이면 카드 생성은 건너뛰고 목록만 갱신 (CardAddModal에서 이미 생성한 경우)
+      let newCard;
+      if (!skipCreate) {
+        newCard = await cardAPI.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, null);
+        
+        // 이미지가 선택되어 있으면 업로드
+        if (imagePath && newCard?.id) {
+          try {
+            const uploadResult = await cardAPI.uploadImage(imagePath, newCard.id);
+            if (uploadResult.success) {
+              const uploadedImagePath = uploadResult.imagePath;
+              // 카드 업데이트로 이미지 경로 저장
+              await cardAPI.update(newCard.id, newCard.front, newCard.back, newCard.card_type,
+                newCard.word, newCard.pronounce, newCard.mean, newCard.example, newCard.example_mean, uploadedImagePath);
+            }
+          } catch (error) {
+            console.error('이미지 업로드 실패:', error);
+            // 이미지 업로드 실패해도 카드는 생성됨
+          }
+        }
+      }
       // Card 추가 후 현재 Pack의 카드 목록 다시 로드
       if (selectedPackId === packId) {
         await loadCards(packId);
@@ -221,9 +220,9 @@ function App() {
   }
 
   // [method::handler] handleCardUpdate : Card 수정 핸들러
-  async function handleCardUpdate(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean) {
+  async function handleCardUpdate(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) {
     try {
-      await cardAPI.update(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean);
+      await cardAPI.update(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath);
       // Card 수정 후 현재 Pack의 카드 목록 다시 로드
       if (selectedPackId) {
         await loadCards(selectedPackId);
@@ -417,7 +416,6 @@ function App() {
         decks={decks}
         selectedDeckId={selectedDeckId}
         onDeckSelect={handleDeckSelect}
-        onStartStudy={handleStartStudy}
         onStartGame={handleStartGame}
         onStoreClick={() => console.log('상점 메뉴 클릭')}
         onLogoClick={handleGoToDashboard}
@@ -430,7 +428,6 @@ function App() {
           onSettingsClick={() => console.log('설정 클릭')}
           isDarkMode={isDarkMode}
           onThemeToggle={handleThemeToggle}
-          onStudyStart={handleStartStudy}
           decks={decks}
           isGameMode={isGameMode}
           onExitGame={handleExitGame}
@@ -458,13 +455,6 @@ function App() {
               await loadDeckData(selectedDeckId);
             }
           }}
-        />
-      )}
-      {isStudyMode && (
-        <StudyMode
-          decks={decks}
-          onExit={handleExitStudy}
-          onCardReviewed={refreshStats}
         />
       )}
       <RightSidebar

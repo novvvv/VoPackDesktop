@@ -1,6 +1,7 @@
 const { ipcMain } = require('electron');
 const Card = require('../models/Card');
 const csvSyncService = require('../services/csvSyncService');
+const imageService = require('../services/imageService');
 
 function setupCardHandlers() {
   ipcMain.handle('card:getByPackId', (event, packId) => {
@@ -31,16 +32,22 @@ function setupCardHandlers() {
     return Card.getDueCardsByDeckId(deckId);
   });
 
-  ipcMain.handle('card:create', (event, packId, front, back, cardType, word, pronounce, mean, example, exampleMean) => {
-    const result = Card.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean);
+  ipcMain.handle('card:create', (event, packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => {
+    const result = Card.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath);
     // CSV 연동된 Pack이면 CSV 파일에도 반영
     csvSyncService.onCardChanged(packId);
     return result;
   });
 
-  ipcMain.handle('card:update', (event, id, front, back, cardType, word, pronounce, mean, example, exampleMean) => {
+  ipcMain.handle('card:update', (event, id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => {
     const card = Card.getById(id);
-    const result = Card.update(id, front, back, cardType, word, pronounce, mean, example, exampleMean);
+    
+    // 기존 이미지가 있고 새 이미지가 다르면 기존 이미지 삭제
+    if (card && card.image_path && card.image_path !== imagePath) {
+      imageService.deleteCardImage(card.image_path);
+    }
+    
+    const result = Card.update(id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath);
     // CSV 연동된 Pack이면 CSV 파일에도 반영
     if (card) {
       csvSyncService.onCardChanged(card.pack_id);
@@ -62,6 +69,21 @@ function setupCardHandlers() {
   ipcMain.handle('card:resetAll', (event) => {
     const count = Card.resetAll();
     return { success: true, count };
+  });
+
+  // 이미지 파일 업로드 및 저장
+  ipcMain.handle('card:uploadImage', async (event, sourcePath, cardId) => {
+    try {
+      if (!sourcePath || !cardId) {
+        throw new Error('이미지 경로와 카드 ID가 필요합니다.');
+      }
+      
+      const imagePath = imageService.saveCardImage(sourcePath, cardId);
+      return { success: true, imagePath };
+    } catch (error) {
+      console.error('이미지 업로드 실패:', error);
+      return { success: false, error: error.message };
+    }
   });
 }
 

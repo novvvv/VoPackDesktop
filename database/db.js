@@ -74,7 +74,7 @@ function initializeDatabase() {
   `);
 
   console.log('데이터베이스 초기화 완료');
-  
+
   // CSV 경로 컬럼 추가 (마이그레이션 - 프로토타입)
   try {
     db.exec(`
@@ -209,6 +209,17 @@ function initializeDatabase() {
       console.error('마이그레이션 오류:', error);
     }
   }
+
+  // cards 테이블에 이미지 경로 필드 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN image_path TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
 }
 
 // 앱 시작 시 데이터베이스 초기화
@@ -234,7 +245,7 @@ function migrateQualityTo2Step() {
       END
       WHERE quality IS NOT NULL AND quality > 1
     `).run();
-    
+
     if (result.changes > 0) {
       console.log(`SM2 마이그레이션: ${result.changes}개 카드의 Quality 값을 2단계로 변환했습니다.`);
     }

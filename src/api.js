@@ -22,14 +22,16 @@ export const packAPI = {
 export const cardAPI = {
   getByPackId: (packId) => ipcRenderer.invoke('card:getByPackId', packId),
   getById: (id) => ipcRenderer.invoke('card:getById', id),
-  create: (packId, front, back, cardType, word, pronounce, mean, example, exampleMean) => ipcRenderer.invoke('card:create', packId, front, back, cardType, word, pronounce, mean, example, exampleMean),
-  update: (id, front, back, cardType, word, pronounce, mean, example, exampleMean) => ipcRenderer.invoke('card:update', id, front, back, cardType, word, pronounce, mean, example, exampleMean),
+  create: (packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => ipcRenderer.invoke('card:create', packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath),
+  update: (id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => ipcRenderer.invoke('card:update', id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath),
   delete: (id) => ipcRenderer.invoke('card:delete', id),
   // SM2 알고리즘 관련
   review: (cardId, quality) => ipcRenderer.invoke('card:review', cardId, quality),
   getDueCards: (packId) => ipcRenderer.invoke('card:getDueCards', packId),
   getDueCardsByDeckId: (deckId) => ipcRenderer.invoke('card:getDueCardsByDeckId', deckId),
-  resetAll: () => ipcRenderer.invoke('card:resetAll') // 모든 카드의 SM2 데이터 초기화
+  resetAll: () => ipcRenderer.invoke('card:resetAll'), // 모든 카드의 SM2 데이터 초기화
+  // 이미지 관련
+  uploadImage: (sourcePath, cardId) => ipcRenderer.invoke('card:uploadImage', sourcePath, cardId) // 이미지 파일 업로드 및 저장
 };
 
 // CSV 관련 API
@@ -49,5 +51,7 @@ export const galleryAPI = {
 
 // System 관련 API
 export const systemAPI = {
-  openExternal: (url) => ipcRenderer.invoke('system:openExternal', url) // 외부 URL을 기본 브라우저에서 엽니다.
+  openExternal: (url) => ipcRenderer.invoke('system:openExternal', url), // 외부 URL을 기본 브라우저에서 엽니다.
+  selectImageFile: () => ipcRenderer.invoke('system:selectImageFile'), // 이미지 파일 선택 다이얼로그를 엽니다.
+  getImageAbsolutePath: (imagePath) => ipcRenderer.invoke('system:getImageAbsolutePath', imagePath) // 이미지 절대 경로 가져오기
 };

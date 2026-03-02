@@ -23,18 +23,36 @@ function parseCSV(csvPath) {
       skipEmptyLines: true,
       encoding: 'UTF-8',
       complete: (results) => {
-        // CSV 헤더 확인 (Front, Back, Type 또는 소문자 등)
+        // CSV 헤더 확인 (Front, Back, Type, Image 또는 Word 타입 필드 등)
         const headers = Object.keys(results.data[0] || {});
         const frontKey = headers.find(h => h.toLowerCase().trim() === 'front') || headers[0];
         const backKey = headers.find(h => h.toLowerCase().trim() === 'back') || headers[1];
         const typeKey = headers.find(h => h.toLowerCase().trim() === 'type');
+        const imageKey = headers.find(h => h.toLowerCase().trim() === 'image' || h.toLowerCase().trim() === 'image_path');
+        
+        // Word 타입 필드
+        const wordKey = headers.find(h => h.toLowerCase().trim() === 'word');
+        const pronounceKey = headers.find(h => h.toLowerCase().trim() === 'pronounce');
+        const meanKey = headers.find(h => h.toLowerCase().trim() === 'mean');
+        const exampleKey = headers.find(h => h.toLowerCase().trim() === 'example');
+        const exampleMeanKey = headers.find(h => h.toLowerCase().trim() === 'example_mean' || h.toLowerCase().trim() === 'example mean');
+        
+        // 필터링: front 또는 word가 있는 행만
+        const filterKey = wordKey || frontKey;
         
         const cards = results.data
-          .filter(row => row[frontKey]) // Front가 비어있지 않은 행만
+          .filter(row => row[filterKey]) // Front 또는 Word가 비어있지 않은 행만
           .map(row => ({
-            front: String(row[frontKey] || '').trim(),
+            front: String(row[frontKey] || row[wordKey] || '').trim(),
             back: String(row[backKey] || '').trim(),
-            card_type: typeKey ? String(row[typeKey] || 'basic').trim() : 'basic'
+            card_type: typeKey ? String(row[typeKey] || 'basic').trim() : (wordKey ? 'word' : 'basic'),
+            image_path: imageKey ? String(row[imageKey] || '').trim() || null : null,
+            // Word 타입 필드
+            word: wordKey ? String(row[wordKey] || '').trim() : null,
+            pronounce: pronounceKey ? String(row[pronounceKey] || '').trim() : null,
+            mean: meanKey ? String(row[meanKey] || '').trim() : null,
+            example: exampleKey ? String(row[exampleKey] || '').trim() : null,
+            example_mean: exampleMeanKey ? String(row[exampleMeanKey] || '').trim() : null
           }));
         
         resolve(cards);
@@ -60,7 +78,32 @@ async function syncCardsFromCSV(packId, cards) {
     
     // 새 카드 추가
     for (const card of cards) {
-      Card.create(packId, card.front, card.back, card.card_type || 'basic');
+      // Word 타입인지 확인 (card_type이 'word'이거나 word 필드가 있는 경우)
+      const isWordType = card.card_type === 'word' || card.word;
+      
+      if (isWordType) {
+        Card.create(
+          packId,
+          card.word || card.front,
+          null,
+          'word',
+          card.word || card.front,
+          card.pronounce || null,
+          card.mean || null,
+          card.example || null,
+          card.example_mean || null,
+          card.image_path || null
+        );
+      } else {
+        Card.create(
+          packId,
+          card.front,
+          card.back,
+          card.card_type || 'basic',
+          null, null, null, null, null,
+          card.image_path || null
+        );
+      }
     }
     
     console.log(`Pack ${packId}: ${cards.length}개의 카드를 동기화했습니다.`);
@@ -96,19 +139,34 @@ function watchCSVFile(csvPath, packId) {
     }
   });
 
+  // 중복 동기화 방지용 타이머
+  const syncTimers = new Map();
+
   watcher.on('change', async (path) => {
     console.log(`CSV 파일 변경 감지: ${path}`);
-    try {
-      // CSV 파싱
-      const cards = await parseCSV(csvPath);
-      
-      // 카드 동기화
-      await syncCardsFromCSV(packId, cards);
-      
-      console.log(`✅ Pack ${packId} 동기화 완료: ${cards.length}개 카드`);
-    } catch (error) {
-      console.error(`❌ CSV 동기화 오류 (Pack ${packId}):`, error.message);
+    
+    // 이전 타이머가 있으면 취소 (디바운스)
+    if (syncTimers.has(packId)) {
+      clearTimeout(syncTimers.get(packId));
     }
+
+    const timer = setTimeout(async () => {
+      try {
+        // CSV 파싱
+        const cards = await parseCSV(csvPath);
+        
+        // 카드 동기화
+        await syncCardsFromCSV(packId, cards);
+        
+        console.log(`✅ Pack ${packId} 동기화 완료: ${cards.length}개 카드`);
+        syncTimers.delete(packId);
+      } catch (error) {
+        console.error(`❌ CSV 동기화 오류 (Pack ${packId}):`, error.message);
+        syncTimers.delete(packId);
+      }
+    }, 1000); // 1초 대기
+
+    syncTimers.set(packId, timer);
   });
 
   // 파일 삭제/이동 감지
@@ -173,6 +231,7 @@ function syncCardsToCSV(packId, csvPath) {
       Front: card.front,
       Back: card.back || '',
       Type: card.card_type || 'basic',
+      Image: card.image_path || '',
       Date: card.created_at || ''
     }));
     
@@ -249,7 +308,7 @@ async function generateCSVFile(packId, csvPath) {
     // Pack 타입에 따라 다른 컬럼 구조
     if (pack.type === 'word') {
       console.log('✅ Word 타입 CSV 생성');
-      // Word 타입: word, pronounce, mean, example, example_mean
+      // Word 타입: word, pronounce, mean, example, example_mean, image
       csvData = cards.map(card => ({
         word: card.word || card.front || '',
         pronounce: card.pronounce || '',
@@ -257,15 +316,17 @@ async function generateCSVFile(packId, csvPath) {
         example: card.example || '',
         example_mean: card.example_mean || '',
         type: card.card_type || 'word',
+        image: card.image_path || '',
         date: card.created_at || ''
       }));
     } else {
       console.log('✅ Basic 타입 CSV 생성');
-      // Basic 타입: front, back, type
+      // Basic 타입: front, back, type, image
       csvData = cards.map(card => ({
         front: card.front || '',
         back: card.back || '',
         type: card.card_type || 'basic',
+        image: card.image_path || '',
         date: card.created_at || ''
       }));
     }

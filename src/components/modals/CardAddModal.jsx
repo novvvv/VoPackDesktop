@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { packAPI } from '../../api';
+import { packAPI, systemAPI, cardAPI } from '../../api';
 
 function CardAddModal({ packId, onClose, onSave }) {
   const [packType, setPackType] = useState('basic');
@@ -12,6 +12,8 @@ function CardAddModal({ packId, onClose, onSave }) {
   const [exampleMean, setExampleMean] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [selectedImagePath, setSelectedImagePath] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
 
   React.useEffect(() => {
     async function loadPack() {
@@ -48,27 +50,20 @@ function CardAddModal({ packId, onClose, onSave }) {
 
     setIsSaving(true);
     try {
-      if (packType === 'word') {
-        await onSave(
-          packId,
-          word, // front에 word 저장
-          null, // back은 null
-          'word',
-          word.trim(),
-          pronounce.trim() || null,
-          mean.trim() || null,
-          example.trim() || null,
-          exampleMean.trim() || null
-        );
-      } else {
-        await onSave(
-          packId,
-          front.trim(),
-          back.trim(),
-          'basic',
-          null, null, null, null, null
-        );
-      }
+      // onSave를 통해 카드 생성 (중복 생성 방지)
+      await onSave(
+        packId,
+        packType === 'word' ? word : front.trim(),
+        packType === 'word' ? null : back.trim(),
+        packType,
+        packType === 'word' ? word.trim() : null,
+        packType === 'word' ? (pronounce.trim() || null) : null,
+        packType === 'word' ? (mean.trim() || null) : null,
+        packType === 'word' ? (example.trim() || null) : null,
+        packType === 'word' ? (exampleMean.trim() || null) : null,
+        selectedImagePath // 이미지 경로 전달
+      );
+
       // 성공 후 폼 초기화
       setFront('');
       setBack('');
@@ -77,6 +72,8 @@ function CardAddModal({ packId, onClose, onSave }) {
       setMean('');
       setExample('');
       setExampleMean('');
+      setSelectedImagePath(null);
+      setImagePreview(null);
       onClose();
     } catch (error) {
       console.error('카드 추가 실패:', error);
@@ -94,7 +91,28 @@ function CardAddModal({ packId, onClose, onSave }) {
     setMean('');
     setExample('');
     setExampleMean('');
+    setSelectedImagePath(null);
+    setImagePreview(null);
     onClose();
+  };
+
+  const handleSelectImage = async () => {
+    try {
+      const result = await systemAPI.selectImageFile();
+      if (result.success && result.filePath) {
+        setSelectedImagePath(result.filePath);
+        // 이미지 미리보기용 경로 생성 (file:// 프로토콜)
+        setImagePreview(`file://${result.filePath}`);
+      }
+    } catch (error) {
+      console.error('이미지 선택 실패:', error);
+      alert('이미지 선택에 실패했습니다.');
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setSelectedImagePath(null);
+    setImagePreview(null);
   };
 
   if (loading) {
@@ -199,6 +217,65 @@ function CardAddModal({ packId, onClose, onSave }) {
               </div>
             </>
           )}
+
+          {/* 이미지 업로드 섹션 */}
+          <div className="modal-field">
+            <label>이미지 (선택사항)</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {imagePreview ? (
+                <div style={{ position: 'relative', display: 'inline-block' }}>
+                  <img
+                    src={imagePreview}
+                    alt="미리보기"
+                    style={{
+                      maxWidth: '100%',
+                      maxHeight: '200px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-light)'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    style={{
+                      position: 'absolute',
+                      top: '8px',
+                      right: '8px',
+                      background: 'rgba(0, 0, 0, 0.7)',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '50%',
+                      width: '28px',
+                      height: '28px',
+                      cursor: 'pointer',
+                      fontSize: '16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                onClick={handleSelectImage}
+                disabled={isSaving}
+                style={{
+                  padding: '8px 16px',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: '6px',
+                  background: 'var(--bg-secondary)',
+                  color: 'var(--text-primary)',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                {imagePreview ? '이미지 변경' : '이미지 선택'}
+              </button>
+            </div>
+          </div>
 
           <div className="modal-footer">
             <button

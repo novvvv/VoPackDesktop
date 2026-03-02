@@ -12,6 +12,8 @@
     justify-content: center;
     padding: 20px 32px 32px;
     z-index: 10;
+    background: transparent;
+    pointer-events: auto;
 }
 
 /* 선택 화면 헤더 */
@@ -251,6 +253,34 @@
     flex-direction: column;
     padding: 20px 32px 32px;
     z-index: 10;
+    background: transparent;
+    pointer-events: auto;
+}
+
+/* 상단 진행도 바 */
+.game-progress-minimal {
+    width: 100%;
+    height: 3px;
+    background: var(--border-color);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+.game-progress-minimal-bar {
+    height: 100%;
+    background: var(--accent-primary);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+}
+
+[data-theme="dark"] .game-progress-minimal {
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .game-progress-minimal-bar {
+    background: var(--accent-primary);
 }
 
 .game-mode-screen-header {
@@ -291,6 +321,22 @@
     padding-bottom: 80px;
 }
 
+/* 이미지 컨테이너 */
+.game-mode-image-container {
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game-mode-card-image {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 12px;
+    object-fit: contain;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
 .game-mode-word {
     font-size: 28px;
     font-weight: 500;
@@ -300,7 +346,7 @@
 
 /** 게임모드 내부 예문 출력 크기 **/
 .game-mode-example {
-    font-size: 28px;
+    font-size: 16px;
     color: var(--text-muted);
     margin-bottom: 24px;
 }

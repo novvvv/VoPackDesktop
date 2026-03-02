@@ -1,5 +1,6 @@
 const db = require('../database/db');
 const sm2Service = require('../services/sm2Service');
+const imageService = require('../services/imageService');
 
 class Card {
   // 특정 팩의 모든 카드 조회
@@ -17,7 +18,7 @@ class Card {
   }
 
   // 카드 생성 (Basic 타입)
-  static create(packId, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null) {
+  static create(packId, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null, imagePath = null) {
     // 로컬 시간을 SQLite DATETIME 형식(YYYY-MM-DD HH:MM:SS)으로 명시적으로 설정
     const now = new Date();
     const year = now.getFullYear();
@@ -29,26 +30,33 @@ class Card {
     const localDateTime = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 
     const result = db.prepare(`
-      INSERT INTO cards (pack_id, front, back, card_type, word, pronounce, mean, example, example_mean, created_at) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, localDateTime);
+      INSERT INTO cards (pack_id, front, back, card_type, word, pronounce, mean, example, example_mean, image_path, created_at) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, localDateTime);
 
     return this.getById(result.lastInsertRowid);
   }
 
   // 카드 수정
-  static update(id, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null) {
+  static update(id, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null, imagePath = null) {
     db.prepare(`
       UPDATE cards 
-      SET front = ?, back = ?, card_type = ?, word = ?, pronounce = ?, mean = ?, example = ?, example_mean = ?, updated_at = CURRENT_TIMESTAMP 
+      SET front = ?, back = ?, card_type = ?, word = ?, pronounce = ?, mean = ?, example = ?, example_mean = ?, image_path = ?, updated_at = CURRENT_TIMESTAMP 
       WHERE id = ?
-    `).run(front, back, cardType, word, pronounce, mean, example, exampleMean, id);
+    `).run(front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, id);
 
     return this.getById(id);
   }
 
   // 카드 삭제
   static delete(id) {
+    // 삭제 전에 이미지 경로 확인
+    const card = this.getById(id);
+    if (card && card.image_path) {
+      // 이미지 파일도 함께 삭제
+      imageService.deleteCardImage(card.image_path);
+    }
+    
     return db.prepare('DELETE FROM cards WHERE id = ?').run(id);
   }
 

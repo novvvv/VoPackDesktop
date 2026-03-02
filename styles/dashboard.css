@@ -4,7 +4,7 @@
     flex: 1;
     padding: 24px 32px;
     background: var(--bg-primary);
-    overflow: hidden;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -14,15 +14,16 @@
 /* ===== 이미지 스타일 ===== */
 .dashboard-image {
     position: absolute;
-    bottom: 24px;
-    right: 32px;
+    bottom: 0px;
+    right: -50px;
     width: auto;
     height: auto;
-    max-width: 200px;
-    max-height: 200px;
+    max-width: 400px;
+    max-height: 400px;
     object-fit: contain;
     border-radius: 12px;
     z-index: 0;
+    transform: translateY(20%);
 }
 
 /* ===== 최근 추가한 단어 ===== */
