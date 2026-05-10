@@ -13,6 +13,7 @@ import {
   extractHintFromDoc
 } from '../../utils/clozeRichContent';
 import McqRichField from './McqRichField';
+import { PACK_TYPE_META, RichPreview, RichToolbar, Field } from './CardAddModal';
 
 function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   const [packType, setPackType] = useState('basic');
@@ -92,9 +93,8 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
         setMcHintDoc(createDocFromText(''));
       }
       setCurrentImagePath(card.image_path || null);
-      // 기존 이미지가 있으면 미리보기 설정
       if (card.image_path) {
-        systemAPI.getImageAbsolutePath(card.image_path).then(result => {
+        systemAPI.getImageAbsolutePath(card.image_path).then((result) => {
           if (result.success && result.path) {
             setImagePreview(`file://${result.path}`);
           }
@@ -108,50 +108,26 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
     e.preventDefault();
 
     if (packType === 'clozeRich') {
-      if (!title.trim()) {
-        alert('카드 이름을 입력해주세요.');
-        return;
-      }
-      if (!clozeBody.trim()) {
-        alert('본문을 입력해주세요.');
-        return;
-      }
+      if (!title.trim())     { alert('카드 이름을 입력해주세요.'); return; }
+      if (!clozeBody.trim()) { alert('본문을 입력해주세요.');      return; }
     } else if (packType === 'word') {
-      if (!word.trim()) {
-        alert('단어를 입력해주세요.');
-        return;
-      }
-      if (!mean.trim()) {
-        alert('의미를 입력해주세요.');
-        return;
-      }
+      if (!word.trim()) { alert('단어를 입력해주세요.'); return; }
+      if (!mean.trim()) { alert('의미를 입력해주세요.'); return; }
     } else if (packType === 'multipleChoice') {
-      if (!plainTextFromDoc(mcQuestionDoc).trim()) {
-        alert('문제를 입력해주세요.');
-        return;
-      }
-      if (mcChoices.some((choice) => !choice.trim())) {
-        alert('선택지 4개를 모두 입력해주세요.');
-        return;
-      }
+      if (!plainTextFromDoc(mcQuestionDoc).trim()) { alert('문제를 입력해주세요.'); return; }
+      if (mcChoices.some((c) => !c.trim()))         { alert('선택지 4개를 모두 입력해주세요.'); return; }
     } else {
-      if (!front.trim()) {
-        alert('Front 내용을 입력해주세요.');
-        return;
-      }
+      if (!front.trim()) { alert('Front 내용을 입력해주세요.'); return; }
     }
 
     setIsSaving(true);
     try {
       let imagePath = currentImagePath;
 
-      // 새 이미지가 선택되어 있으면 업로드
       if (selectedImagePath) {
         try {
           const uploadResult = await cardAPI.uploadImage(selectedImagePath, cardId);
-          if (uploadResult.success) {
-            imagePath = uploadResult.imagePath;
-          }
+          if (uploadResult.success) imagePath = uploadResult.imagePath;
         } catch (error) {
           console.error('이미지 업로드 실패:', error);
           alert('이미지 업로드에 실패했습니다. 카드는 저장되지만 이미지는 업데이트되지 않았습니다.');
@@ -161,8 +137,8 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
       if (packType === 'word') {
         await onSave(
           cardId,
-          word, // front에 word 저장
-          null, // back은 null
+          word,
+          null,
           'word',
           word.trim(),
           pronounce.trim() || null,
@@ -181,12 +157,12 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
           imagePath,
           plainTextFromDoc(mcQuestionDoc).trim(),
           JSON.stringify({
-            question: plainTextFromDoc(mcQuestionDoc).trim(),
-            questionDoc: JSON.parse(stringifyDoc(mcQuestionDoc)),
-            choices: mcChoices.map((c) => c.trim()),
+            question:     plainTextFromDoc(mcQuestionDoc).trim(),
+            questionDoc:  JSON.parse(stringifyDoc(mcQuestionDoc)),
+            choices:      mcChoices.map((c) => c.trim()),
             correctIndex: mcCorrectIndex,
-            hint: plainTextFromDoc(mcHintDoc).trim(),
-            hintDoc: JSON.parse(stringifyDoc(mcHintDoc))
+            hint:         plainTextFromDoc(mcHintDoc).trim(),
+            hintDoc:      JSON.parse(stringifyDoc(mcHintDoc))
           }),
           1
         );
@@ -213,10 +189,7 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   };
 
   const handleDelete = async () => {
-    if (!confirm('정말 이 카드를 삭제하시겠습니까?')) {
-      return;
-    }
-
+    if (!confirm('정말 이 카드를 삭제하시겠습니까?')) return;
     setIsDeleting(true);
     try {
       await onDelete(cardId);
@@ -229,16 +202,13 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
     }
   };
 
-  const handleCancel = () => {
-    onClose();
-  };
+  const handleCancel = () => onClose();
 
   const handleSelectImage = async () => {
     try {
       const result = await systemAPI.selectImageFile();
       if (result.success && result.filePath) {
         setSelectedImagePath(result.filePath);
-        // 이미지 미리보기용 경로 생성 (file:// 프로토콜)
         setImagePreview(`file://${result.filePath}`);
       }
     } catch (error) {
@@ -253,231 +223,221 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
     setCurrentImagePath(null);
   };
 
-  const withSelection = (transformer) => {
-    const textarea = document.getElementById('card-cloze-body-edit');
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const doc = transformer(clozeDoc, start, end);
-    const nextText = plainTextFromDoc(doc);
+  const withClozeSelection = (transformer) => {
+    const ta = document.getElementById('card-cloze-body-edit');
+    if (!ta) return;
+    const doc = transformer(clozeDoc, ta.selectionStart, ta.selectionEnd);
     setClozeDoc(doc);
-    setClozeBody(nextText);
+    setClozeBody(plainTextFromDoc(doc));
   };
 
-  const withHintSelection = (transformer) => {
-    const textarea = document.getElementById('card-cloze-hint-edit');
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const doc = transformer(clozeHintDoc, start, end);
-    const nextText = plainTextFromDoc(doc);
+  const withClozeHintSelection = (transformer) => {
+    const ta = document.getElementById('card-cloze-hint-edit');
+    if (!ta) return;
+    const doc = transformer(clozeHintDoc, ta.selectionStart, ta.selectionEnd);
     setClozeHintDoc(doc);
-    setClozeHintBody(nextText);
+    setClozeHintBody(plainTextFromDoc(doc));
   };
+
+  const isSubmitDisabled = isSaving || isDeleting || (
+    packType === 'word'           ? (!word.trim() || !mean.trim())
+    : packType === 'clozeRich'    ? (!title.trim() || !clozeBody.trim())
+    : packType === 'multipleChoice' ? (!plainTextFromDoc(mcQuestionDoc).trim() || mcChoices.some((c) => !c.trim()))
+    : !front.trim()
+  );
+
+  const meta = PACK_TYPE_META[packType] || PACK_TYPE_META.basic;
 
   if (loading) {
     return (
-      <div className="modal-overlay">
-        <div className="modal-content">로딩 중...</div>
+      <div className="cam-overlay">
+        <div className="cam-shell cam-shell--loading">로딩 중…</div>
       </div>
     );
   }
 
   return (
-    <div className="modal-overlay" onClick={handleCancel}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>Card 설정</h2>
-          <button className="modal-close-btn" onClick={handleCancel}>✕</button>
+    <div className="cam-overlay">
+      <div className="cam-shell">
+
+        {/* ── 헤더 ── */}
+        <div className="cam-header">
+          <div className="cam-header-left">
+            <span className="cam-type-badge">{meta.label}</span>
+            <span className="cam-header-title">카드 수정</span>
+          </div>
+          <button type="button" className="cam-close-btn" onClick={handleCancel} aria-label="닫기">✕</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          {packType === 'clozeRich' ? (
+        {/* ── 폼 ── */}
+        <form onSubmit={handleSubmit} className="cam-body">
+
+          {/* ── WORD ── */}
+          {packType === 'word' && (
             <>
-              <div className="modal-field">
-                <label htmlFor="card-title-edit">카드 이름 *</label>
+              <div className="cam-row">
+                <Field label="단어" required>
+                  <input
+                    id="card-word-edit"
+                    className="cam-input"
+                    type="text"
+                    value={word}
+                    onChange={(e) => setWord(e.target.value)}
+                    placeholder="단어를 입력하세요"
+                    autoFocus
+                  />
+                </Field>
+                <Field label="발음" optional>
+                  <input
+                    id="card-pronounce-edit"
+                    className="cam-input"
+                    type="text"
+                    value={pronounce}
+                    onChange={(e) => setPronounce(e.target.value)}
+                    placeholder="/pəˈnʌŋsiˈeɪʃn/"
+                  />
+                </Field>
+              </div>
+              <Field label="의미" required>
+                <textarea
+                  id="card-mean-edit"
+                  className="cam-textarea"
+                  rows={3}
+                  value={mean}
+                  onChange={(e) => setMean(e.target.value)}
+                  placeholder="단어의 의미를 입력하세요"
+                />
+              </Field>
+              <div className="cam-row">
+                <Field label="예문" optional>
+                  <textarea
+                    id="card-example-edit"
+                    className="cam-textarea"
+                    rows={3}
+                    value={example}
+                    onChange={(e) => setExample(e.target.value)}
+                    placeholder="예문을 입력하세요"
+                  />
+                </Field>
+                <Field label="예문 뜻" optional>
+                  <textarea
+                    id="card-example-mean-edit"
+                    className="cam-textarea"
+                    rows={3}
+                    value={exampleMean}
+                    onChange={(e) => setExampleMean(e.target.value)}
+                    placeholder="예문의 뜻을 입력하세요"
+                  />
+                </Field>
+              </div>
+            </>
+          )}
+
+          {/* ── CLOZE ── */}
+          {packType === 'clozeRich' && (
+            <>
+              <Field label="카드 이름" required>
                 <input
                   id="card-title-edit"
+                  className="cam-input"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="카드 이름을 입력하세요"
-                  required
+                  autoFocus
                 />
-              </div>
-              <div className="modal-field">
-                <label>본문 편집</label>
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={() => withSelection((text, s, e) => applyMarkToSelection(text, s, e, 'bold'))}>굵게</button>
-                  <button type="button" onClick={() => withSelection((text, s, e) => applyMarkToSelection(text, s, e, 'highlight'))}>형광펜</button>
-                  <button type="button" onClick={() => withSelection((text, s, e) => applyMarkToSelection(text, s, e, 'code'))}>{'</>'}</button>
-                  <button type="button" onClick={() => withSelection(applyClozeToSelection)}>빈칸 생성</button>
-                </div>
+              </Field>
+              <Field label="본문">
+                <RichToolbar
+                  onBold={()      => withClozeSelection((d, s, e) => applyMarkToSelection(d, s, e, 'bold'))}
+                  onHighlight={() => withClozeSelection((d, s, e) => applyMarkToSelection(d, s, e, 'highlight'))}
+                  onCode={()      => withClozeSelection((d, s, e) => applyMarkToSelection(d, s, e, 'code'))}
+                  onCloze={()     => withClozeSelection(applyClozeToSelection)}
+                />
                 <textarea
                   id="card-cloze-body-edit"
+                  className="cam-textarea"
+                  rows={7}
                   value={clozeBody}
                   onChange={(e) => {
                     setClozeBody(e.target.value);
                     setClozeDoc(applyPlainTextEdit(clozeDoc, e.target.value));
                   }}
-                  placeholder="본문을 입력하고 드래그 후 툴바 버튼을 눌러 스타일/빈칸을 지정하세요."
-                  rows={8}
-                  required
+                  placeholder="본문을 입력하고 텍스트를 선택한 뒤 툴바 버튼을 눌러 스타일·빈칸을 지정하세요."
                 />
-                <div style={{ marginTop: '8px', padding: '8px', border: '1px solid var(--border-light)', borderRadius: '6px' }}>
-                  {(parseDoc(clozeDoc).blocks || []).map((block, blockIndex) => (
-                    <p key={`preview-edit-${blockIndex}`} style={{ margin: '0 0 6px 0', lineHeight: 1.5 }}>
-                      {(block.segments || []).map((seg, segIndex) => {
-                        const marks = Array.isArray(seg.marks) ? seg.marks : [];
-                        const isBold = marks.includes('bold');
-                        const isHighlight = marks.includes('highlight');
-                        const isCloze = marks.includes('cloze');
-                        const isCode = marks.includes('code');
-                        return (
-                          <span
-                            key={`seg-edit-${blockIndex}-${segIndex}`}
-                            style={{
-                              fontWeight: isBold ? 700 : 400,
-                              backgroundColor: isHighlight ? '#fff59d' : isCode ? 'rgba(0,0,0,0.06)' : 'transparent',
-                              borderBottom: isCloze ? '1px dashed #999' : 'none',
-                              padding: isCode ? '1px 5px' : isCloze ? '0 2px' : 0,
-                              borderRadius: isCode ? '4px' : 0,
-                              fontFamily: isCode ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace' : 'inherit',
-                              fontSize: isCode ? '0.92em' : 'inherit',
-                              color: isCode ? '#a4361e' : 'inherit',
-                            }}
-                          >
-                            {isCloze ? `[빈칸:${seg.answer || seg.text}]` : seg.text}
-                          </span>
-                        );
-                      })}
-                    </p>
-                  ))}
-                </div>
-              </div>
-              <div className="modal-field">
-                <label>힌트 (선택)</label>
-                <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={() => withHintSelection((text, s, e) => applyMarkToSelection(text, s, e, 'bold'))}>굵게</button>
-                  <button type="button" onClick={() => withHintSelection((text, s, e) => applyMarkToSelection(text, s, e, 'highlight'))}>형광펜</button>
-                  <button type="button" onClick={() => withHintSelection((text, s, e) => applyMarkToSelection(text, s, e, 'code'))}>{'</>'}</button>
-                </div>
+                <p className="cam-help">빈칸은 학습 화면에서 가려지며, 클릭하면 정답이 공개됩니다.</p>
+                <RichPreview doc={clozeDoc} />
+              </Field>
+              <Field label="힌트" optional>
+                <RichToolbar
+                  onBold={()      => withClozeHintSelection((d, s, e) => applyMarkToSelection(d, s, e, 'bold'))}
+                  onHighlight={() => withClozeHintSelection((d, s, e) => applyMarkToSelection(d, s, e, 'highlight'))}
+                  onCode={()      => withClozeHintSelection((d, s, e) => applyMarkToSelection(d, s, e, 'code'))}
+                />
                 <textarea
                   id="card-cloze-hint-edit"
+                  className="cam-textarea"
+                  rows={2}
                   value={clozeHintBody}
                   onChange={(e) => {
                     setClozeHintBody(e.target.value);
                     setClozeHintDoc(applyPlainTextEdit(clozeHintDoc, e.target.value));
                   }}
                   placeholder="힌트를 입력하세요 (학습 화면에서 클릭 시 표시)"
-                  rows={2}
                 />
-              </div>
+                <RichPreview doc={clozeHintDoc} />
+              </Field>
             </>
-          ) : packType === 'word' ? (
-            <>
-              <div className="modal-field">
-                <label htmlFor="card-word-edit">단어 (Word) *</label>
-                <input
-                  id="card-word-edit"
-                  type="text"
-                  value={word}
-                  onChange={(e) => setWord(e.target.value)}
-                  placeholder="단어를 입력하세요"
-                  required
-                />
-              </div>
+          )}
 
-              <div className="modal-field">
-                <label htmlFor="card-mean-edit">의미 (Mean) *</label>
-                <textarea
-                  id="card-mean-edit"
-                  value={mean}
-                  onChange={(e) => setMean(e.target.value)}
-                  placeholder="단어의 의미를 입력하세요"
-                  rows={3}
-                  required
-                />
-              </div>
-
-              <div className="modal-field">
-                <label htmlFor="card-pronounce-edit">발음 (Pronounce)</label>
-                <input
-                  id="card-pronounce-edit"
-                  type="text"
-                  value={pronounce}
-                  onChange={(e) => setPronounce(e.target.value)}
-                  placeholder="발음을 입력하세요 (선택사항)"
-                />
-              </div>
-
-              <div className="modal-field">
-                <label htmlFor="card-example-edit">예문 (Example)</label>
-                <textarea
-                  id="card-example-edit"
-                  value={example}
-                  onChange={(e) => setExample(e.target.value)}
-                  placeholder="예문을 입력하세요 (선택사항)"
-                  rows={3}
-                />
-              </div>
-
-              <div className="modal-field">
-                <label htmlFor="card-example-mean-edit">예문 뜻 (Example Mean)</label>
-                <textarea
-                  id="card-example-mean-edit"
-                  value={exampleMean}
-                  onChange={(e) => setExampleMean(e.target.value)}
-                  placeholder="예문의 뜻을 입력하세요 (선택사항)"
-                  rows={3}
-                />
-              </div>
-            </>
-          ) : packType === 'multipleChoice' ? (
+          {/* ── MCQ ── */}
+          {packType === 'multipleChoice' && (
             <>
               <McqRichField
                 textareaId="mc-question-edit"
-                label="문제 *"
+                label="문제"
                 placeholder="문제를 입력하세요"
                 rows={3}
                 required
                 doc={mcQuestionDoc}
                 setDoc={setMcQuestionDoc}
               />
-              {mcChoices.map((choice, idx) => (
-                <div className="modal-field" key={`mc-choice-edit-${idx}`}>
-                  <label htmlFor={`mc-choice-edit-${idx}`}>선택지 {idx + 1} *</label>
-                  <input
-                    id={`mc-choice-edit-${idx}`}
-                    type="text"
-                    value={choice}
-                    onChange={(e) => {
-                      const next = [...mcChoices];
-                      next[idx] = e.target.value;
-                      setMcChoices(next);
-                    }}
-                    placeholder={`선택지 ${idx + 1}`}
-                    required
-                  />
-                </div>
-              ))}
-              <div className="modal-field">
-                <label htmlFor="mc-correct-edit">정답 *</label>
-                <select
-                  id="mc-correct-edit"
-                  value={mcCorrectIndex}
-                  onChange={(e) => setMcCorrectIndex(Number(e.target.value))}
-                >
-                  <option value={0}>선택지 1</option>
-                  <option value={1}>선택지 2</option>
-                  <option value={2}>선택지 3</option>
-                  <option value={3}>선택지 4</option>
-                </select>
+              <div className="cam-choice-grid">
+                {mcChoices.map((choice, idx) => (
+                  <Field key={idx} label={`선택지 ${idx + 1}`} required>
+                    <input
+                      id={`mc-choice-edit-${idx}`}
+                      className="cam-input"
+                      type="text"
+                      value={choice}
+                      onChange={(e) => {
+                        const next = [...mcChoices];
+                        next[idx] = e.target.value;
+                        setMcChoices(next);
+                      }}
+                      placeholder={`선택지 ${idx + 1}`}
+                    />
+                  </Field>
+                ))}
               </div>
+              <Field label="정답" required>
+                <div className="cam-correct-row">
+                  {['①', '②', '③', '④'].map((mark, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`cam-correct-btn${mcCorrectIndex === idx ? ' is-active' : ''}`}
+                      onClick={() => setMcCorrectIndex(idx)}
+                    >
+                      {mark}
+                    </button>
+                  ))}
+                </div>
+              </Field>
               <McqRichField
                 textareaId="mc-hint-edit"
-                label="힌트 (선택)"
-                placeholder="힌트 메모를 입력하세요"
+                label="힌트"
+                placeholder="힌트 메모를 입력하세요 (선택사항)"
                 rows={2}
                 required={false}
                 doc={mcHintDoc}
@@ -485,130 +445,90 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
                 helpText=""
               />
             </>
-          ) : (
+          )}
+
+          {/* ── BASIC ── */}
+          {packType === 'basic' && (
             <>
-              <div className="modal-field">
-                <label htmlFor="card-front-edit">Front *</label>
+              <Field label="앞면" required>
                 <textarea
                   id="card-front-edit"
+                  className="cam-textarea"
+                  rows={4}
                   value={front}
                   onChange={(e) => setFront(e.target.value)}
                   placeholder="카드 앞면 내용을 입력하세요"
-                  rows={4}
-                  required
+                  autoFocus
                 />
-              </div>
-
-              <div className="modal-field">
-                <label htmlFor="card-back-edit">Back</label>
+              </Field>
+              <Field label="뒷면" optional>
                 <textarea
                   id="card-back-edit"
+                  className="cam-textarea"
+                  rows={4}
                   value={back}
                   onChange={(e) => setBack(e.target.value)}
                   placeholder="카드 뒷면 내용을 입력하세요"
-                  rows={4}
                 />
-              </div>
+              </Field>
             </>
           )}
 
-          {/* 이미지 업로드 섹션 */}
-          <div className="modal-field">
-            <label>이미지 (선택사항)</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {imagePreview ? (
-                <div style={{ position: 'relative', display: 'inline-block' }}>
-                  <img 
-                    src={imagePreview} 
-                    alt="미리보기" 
-                    style={{ 
-                      maxWidth: '100%',
-                      maxHeight: '400px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-light)'
-                    }} 
-                  />
-                  <button
-                    type="button"
-                    onClick={handleRemoveImage}
-                    style={{
-                      position: 'absolute',
-                      top: '8px',
-                      right: '8px',
-                      background: 'rgba(0, 0, 0, 0.7)',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '50%',
-                      width: '28px',
-                      height: '28px',
-                      cursor: 'pointer',
-                      fontSize: '16px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ) : null}
+          {/* ── 이미지 ── */}
+          <div className="cam-image-section">
+            {imagePreview ? (
+              <div className="cam-image-wrap">
+                <img src={imagePreview} alt="미리보기" className="cam-image-preview" />
+                <button
+                  type="button"
+                  className="cam-image-remove"
+                  onClick={handleRemoveImage}
+                >✕</button>
+              </div>
+            ) : (
               <button
                 type="button"
+                className="cam-image-btn"
                 onClick={handleSelectImage}
                 disabled={isSaving || isDeleting}
-                style={{
-                  padding: '8px 16px',
-                  border: '1px solid var(--border-light)',
-                  borderRadius: '6px',
-                  background: 'var(--bg-secondary)',
-                  color: 'var(--text-primary)',
-                  cursor: 'pointer',
-                  fontSize: '14px'
-                }}
               >
-                {imagePreview ? '이미지 변경' : '이미지 선택'}
+                <span className="cam-image-icon">+</span>
+                이미지 추가
               </button>
+            )}
+            {imagePreview && (
+              <button
+                type="button"
+                className="cam-image-change"
+                onClick={handleSelectImage}
+                disabled={isSaving || isDeleting}
+              >이미지 변경</button>
+            )}
+          </div>
+
+          {/* ── 푸터 (삭제 + 취소/저장) ── */}
+          <div className="cam-footer cam-footer--split">
+            <button
+              type="button"
+              className="cam-btn cam-btn--danger"
+              onClick={handleDelete}
+              disabled={isDeleting || isSaving}
+            >{isDeleting ? '삭제 중…' : '삭제'}</button>
+            <div className="cam-footer-right">
+              <button
+                type="button"
+                className="cam-btn cam-btn--ghost"
+                onClick={handleCancel}
+                disabled={isSaving || isDeleting}
+              >취소</button>
+              <button
+                type="submit"
+                className="cam-btn cam-btn--primary"
+                disabled={isSubmitDisabled}
+              >{isSaving ? '저장 중…' : '저장'}</button>
             </div>
           </div>
 
-          <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
-            <button
-              type="button"
-              className="modal-cancel-btn"
-              onClick={handleDelete}
-              disabled={isDeleting || isSaving}
-              style={{ backgroundColor: '#dc3545', color: 'white', borderColor: '#dc3545' }}
-            >
-              {isDeleting ? '삭제 중...' : '삭제'}
-            </button>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                type="button"
-                className="modal-cancel-btn"
-                onClick={handleCancel}
-                disabled={isSaving || isDeleting}
-              >
-                취소
-              </button>
-              <button
-                type="submit"
-                className="modal-save-btn"
-                disabled={
-                  isSaving || (
-                    packType === 'word'
-                      ? (!word.trim() || !mean.trim())
-                      : packType === 'clozeRich'
-                        ? (!title.trim() || !clozeBody.trim())
-                        : packType === 'multipleChoice'
-                          ? (!plainTextFromDoc(mcQuestionDoc).trim() || mcChoices.some((choice) => !choice.trim()))
-                          : !front.trim()
-                  ) || isDeleting
-                }
-              >
-                {isSaving ? '저장 중...' : '저장'}
-              </button>
-            </div>
-          </div>
         </form>
       </div>
     </div>

@@ -107,7 +107,7 @@ function QuickAddModal({ decks, onClose, onCardAdded }) {
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 99999
-    }} onClick={onClose}>
+    }}>
       <div style={{
         background: 'var(--bg-primary)',
         width: '100%',
@@ -115,7 +115,7 @@ function QuickAddModal({ decks, onClose, onCardAdded }) {
         maxHeight: '60vh',
         display: 'flex',
         flexDirection: 'column'
-      }} onClick={e => e.stopPropagation()}>
+      }}>
 
         {/* 헤더 */}
         <div style={{

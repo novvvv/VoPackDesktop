@@ -163,8 +163,177 @@ function applyClozeToSelection(doc, start, end) {
   }));
 }
 
-function applyPlainTextEdit(_doc, text) {
-  return createDocFromText(text);
+/** doc을 글자 단위로 펼침(줄바꿈은 \\n 한 글자). plainTextFromDoc 순서와 동일해야 함 */
+function flattenDocToChars(parsed) {
+  const chars = [];
+  const blocks = parsed.blocks || [];
+  blocks.forEach((block, bi) => {
+    (block.segments || []).forEach((seg) => {
+      const text = seg.text || '';
+      const marks = Array.isArray(seg.marks) ? [...seg.marks] : [];
+      for (let k = 0; k < text.length; k++) {
+        chars.push({
+          ch: text[k],
+          marks,
+          clozeId: seg.clozeId,
+          answer: seg.answer
+        });
+      }
+    });
+    if (bi < blocks.length - 1) {
+      chars.push({ ch: '\n', marks: [], clozeId: undefined, answer: undefined });
+    }
+  });
+  return chars;
+}
+
+function sameCharRun(a, b) {
+  if (JSON.stringify(a.marks || []) !== JSON.stringify(b.marks || [])) return false;
+  const mc = (a.marks || []).includes('cloze');
+  if (mc !== (b.marks || []).includes('cloze')) return false;
+  if (mc && a.clozeId !== b.clozeId) return false;
+  return true;
+}
+
+function mergeLineCharsToSegments(lineChars) {
+  if (!lineChars.length) {
+    return [{ text: '', marks: [] }];
+  }
+  const segments = [];
+  let run = {
+    text: lineChars[0].ch,
+    marks: [...(lineChars[0].marks || [])],
+    clozeId: lineChars[0].clozeId,
+    answer: lineChars[0].answer
+  };
+
+  const pushRun = () => {
+    const seg = { text: run.text, marks: [...(run.marks || [])] };
+    if ((run.marks || []).includes('cloze') && run.clozeId) {
+      seg.clozeId = run.clozeId;
+      seg.answer = run.text;
+    }
+    segments.push(seg);
+  };
+
+  for (let i = 1; i < lineChars.length; i++) {
+    const c = lineChars[i];
+    if (
+      sameCharRun(
+        { marks: run.marks, clozeId: run.clozeId },
+        { marks: c.marks, clozeId: c.clozeId }
+      )
+    ) {
+      run.text += c.ch;
+    } else {
+      pushRun();
+      run = {
+        text: c.ch,
+        marks: [...(c.marks || [])],
+        clozeId: c.clozeId,
+        answer: c.answer
+      };
+    }
+  }
+  pushRun();
+  return segments;
+}
+
+function charsToDoc(chars) {
+  if (!chars.length) {
+    return createDocFromText('');
+  }
+  const lines = [];
+  let current = [];
+  for (const c of chars) {
+    if (c.ch === '\n') {
+      lines.push(current);
+      current = [];
+    } else {
+      current.push(c);
+    }
+  }
+  lines.push(current);
+
+  const blocks = lines.map((lineChars) => ({
+    type: 'paragraph',
+    segments: mergeLineCharsToSegments(lineChars)
+  }));
+
+  return { type: 'doc', blocks };
+}
+
+function normalizeClozeSegmentAnswers(doc) {
+  const cloned = JSON.parse(JSON.stringify(parseDoc(doc)));
+  (cloned.blocks || []).forEach((block) => {
+    (block.segments || []).forEach((seg) => {
+      const marks = Array.isArray(seg.marks) ? seg.marks : [];
+      if (marks.includes('cloze')) {
+        seg.answer = seg.text;
+      }
+    });
+  });
+  return cloned;
+}
+
+/**
+ * textarea 입력 한 번에 대해 평문 변경을 doc에 반영. 기존 마크(굵게·형광·코드·빈칸 등)를 유지한다.
+ */
+function applyPlainTextEdit(doc, newPlainText) {
+  const parsed = parseDoc(doc);
+  const oldPlain = plainTextFromDoc(parsed);
+  if (oldPlain === newPlainText) return parsed;
+
+  const chars = flattenDocToChars(parsed);
+  const oldLen = oldPlain.length;
+  const newLen = newPlainText.length;
+
+  if (chars.length !== oldLen) {
+    const fallback = createDocFromText(newPlainText);
+    if (parsed.hint) {
+      fallback.hint = JSON.parse(JSON.stringify(parsed.hint));
+    }
+    return fallback;
+  }
+
+  let i = 0;
+  let j = 0;
+  while (i < oldLen && j < newLen && oldPlain[i] === newPlainText[j]) {
+    i++;
+    j++;
+  }
+  let i2 = oldLen - 1;
+  let j2 = newLen - 1;
+  while (i2 >= i && j2 >= j && oldPlain[i2] === newPlainText[j2]) {
+    i2--;
+    j2--;
+  }
+
+  const deleteCount = i2 >= i ? i2 - i + 1 : 0;
+  const insertStr = newPlainText.slice(j, j2 + 1);
+
+  let inheritSource = null;
+  if (deleteCount > 0 && i < chars.length) {
+    inheritSource = chars[i];
+  } else if (i > 0) {
+    inheritSource = chars[i - 1];
+  }
+
+  const inserted = insertStr.split('').map((ch) => ({
+    ch,
+    marks: inheritSource ? [...(inheritSource.marks || [])] : [],
+    clozeId: inheritSource?.clozeId,
+    answer: inheritSource?.answer
+  }));
+
+  chars.splice(i, deleteCount, ...inserted);
+
+  let newDoc = charsToDoc(chars);
+  newDoc = normalizeClozeSegmentAnswers(newDoc);
+  if (parsed.hint) {
+    newDoc = { ...newDoc, hint: JSON.parse(JSON.stringify(parsed.hint)) };
+  }
+  return newDoc;
 }
 
 /** 객관식 JSON의 questionDoc/hintDoc(객체 또는 JSON 문자열)을 doc으로 복원. 없거나 손상 시 plain Fallback으로 새 doc. */

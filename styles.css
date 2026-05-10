@@ -2430,6 +2430,17 @@ body {
     border-top-color: #2e2e2e;
 }
 
+/* 삭제(좌측) + 취소·저장(우측) 분리 레이아웃 */
+.cam-footer--split {
+    justify-content: space-between;
+}
+
+.cam-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 /* ── Buttons ── */
 .cam-btn {
     padding: 8px 18px;
@@ -2484,6 +2495,28 @@ body {
 [data-theme="dark"] .cam-btn--primary:hover:not(:disabled) {
     background: #ffffff;
     border-color: #ffffff;
+}
+
+.cam-btn--danger {
+    background: transparent;
+    border-color: rgba(220, 53, 69, 0.32);
+    color: #c0392b;
+}
+
+.cam-btn--danger:hover:not(:disabled) {
+    background: rgba(220, 53, 69, 0.08);
+    border-color: rgba(220, 53, 69, 0.55);
+    color: #a52f25;
+}
+
+[data-theme="dark"] .cam-btn--danger {
+    border-color: rgba(255, 100, 90, 0.4);
+    color: #ef6e60;
+}
+
+[data-theme="dark"] .cam-btn--danger:hover:not(:disabled) {
+    background: rgba(255, 100, 90, 0.12);
+    color: #ff8a7d;
 }
 
 .cam-btn:disabled {
