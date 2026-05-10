@@ -13,7 +13,7 @@ import {
   filterValidPackIds,
   decksContainingSelectedPacks
 } from '../../utils/memGameModePrefs';
-import { richSegClassName } from '../../utils/richSegClasses';
+import RichDocBlockList from '../RichDocBlockList';
 
 const PACK_TYPE_LABEL = {
   basic: 'Basic',
@@ -62,6 +62,7 @@ function MemorizationGameMode({
       return false;
     }
   });
+  const [shuffleOrder, setShuffleOrder] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
@@ -108,6 +109,11 @@ function MemorizationGameMode({
       setHideImages(hi);
     }
 
+    const so = prefs?.shuffleOrder;
+    if (typeof so === 'boolean') {
+      setShuffleOrder(so);
+    }
+
     deferMemPrefsWriteRef.current = true;
     hydratedOnceRef.current = true;
   }, [decks, packsByDeck, phase, prefsGateOpen]);
@@ -118,8 +124,8 @@ function MemorizationGameMode({
       deferMemPrefsWriteRef.current = false;
       return;
     }
-    writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages });
-  }, [phase, prefsGateOpen, selectedPackIds, reviewScope, hideImages]);
+    writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages, shuffleOrder });
+  }, [phase, prefsGateOpen, selectedPackIds, reviewScope, hideImages, shuffleOrder]);
 
   useEffect(() => {
     if (!resumeRequested) {
@@ -284,8 +290,10 @@ function MemorizationGameMode({
       }
       clearMemorizationSession();
       onMemSessionPreviewRefresh?.();
-      const shuffled = [...filtered].sort(() => Math.random() - 0.5);
-      setCards(shuffled);
+      const ordered = shuffleOrder
+        ? [...filtered].sort(() => Math.random() - 0.5)
+        : [...filtered].reverse();
+      setCards(ordered);
       setIndex(0);
       setPhase('play');
     } finally {
@@ -369,42 +377,14 @@ function MemorizationGameMode({
     const hintDoc = extractHintFromDoc(currentCard?.content_json);
     return (
       <div className="mem-mode-cloze-content">
-        {(doc.blocks || []).map((block, blockIndex) => (
-          <p key={`mem-block-${blockIndex}`} className="mem-mode-cloze-paragraph">
-            {(block.segments || []).map((seg, segIndex) => {
-              const marks = Array.isArray(seg.marks) ? seg.marks : [];
-              const isCloze = marks.includes('cloze');
-              const isBold = marks.includes('bold');
-              const isHighlight = marks.includes('highlight');
-              const isCode = marks.includes('code');
-              const clozeId = seg.clozeId || `cloze-${blockIndex}-${segIndex}`;
-              const revealed = revealedClozeIds.includes(clozeId);
-
-              const classNames = richSegClassName({
-                bold: isBold,
-                highlight: isHighlight,
-                code: isCode,
-                cloze: isCloze,
-                clozeRevealed: isCloze && revealed
-              });
-
-              return (
-                <span
-                  key={`mem-seg-${blockIndex}-${segIndex}`}
-                  className={classNames}
-                  onClick={() => {
-                    if (isCloze && !revealed) {
-                      setRevealedClozeIds((prev) => [...prev, clozeId]);
-                    }
-                  }}
-                  title={isCloze ? (revealed ? '정답 공개됨' : '클릭하면 정답 공개') : ''}
-                >
-                  {isCloze ? (revealed ? (seg.answer || seg.text) : '') : seg.text}
-                </span>
-              );
-            })}
-          </p>
-        ))}
+        <div className="mem-mode-cloze-paper">
+          <RichDocBlockList
+            blocks={doc.blocks || []}
+            revealedClozeIds={revealedClozeIds}
+            onRevealCloze={(id) => setRevealedClozeIds((prev) => [...prev, id])}
+            paragraphClassName="mem-mode-cloze-paragraph"
+          />
+        </div>
         {hintDoc && (
           <div className="mem-mode-hint-wrap">
             <button
@@ -555,69 +535,83 @@ function MemorizationGameMode({
                 <span className="mem-mode-select-hint">복수 선택 가능</span>
               </div>
 
-              <div className="mem-mode-select-shell">
-                <div className="mem-mode-scope-select">
-                  <button
-                    type="button"
-                    className={`mem-mode-scope-btn ${reviewScope === 'all' ? 'active' : ''}`}
-                    onClick={() => setReviewScope('all')}
-                  >
-                    전체 카드
-                  </button>
-                  <button
-                    type="button"
-                    className={`mem-mode-scope-btn ${reviewScope === 'notMemorized' ? 'active' : ''}`}
-                    onClick={() => setReviewScope('notMemorized')}
-                  >
-                    안외움만
-                  </button>
-                </div>
-                {!reviewScope && (
-                  <div className="mem-mode-scope-help">시작 전에 학습 범위를 선택해주세요.</div>
-                )}
-
-                <label className="mem-mode-text-only-toggle">
-                  <input
-                    type="checkbox"
-                    checked={hideImages}
-                    onChange={(e) => setHideImages(e.target.checked)}
-                  />
-                  <span>사진 없이 (글·문제·힌트만)</span>
-                </label>
-
-                {decks.map((deck) => {
-                  const expanded = !!deckExpandedById[deck.id];
-                  return (
-                    <div key={deck.id} className="mem-mode-deck-group">
+              <div className="mem-mode-select-shell mem-note-paper">
+                <div className="mem-note-paper-margin" aria-hidden="true" />
+                <div className="mem-note-paper-rows">
+                  <div className="mem-note-row mem-mode-scope-row">
+                    <div className="mem-mode-scope-select">
                       <button
                         type="button"
-                        className="mem-mode-deck-header"
-                        aria-expanded={expanded}
-                        onClick={() => toggleDeckExpand(deck.id)}
+                        className={`mem-mode-scope-btn ${reviewScope === 'all' ? 'active' : ''}`}
+                        onClick={() => setReviewScope('all')}
                       >
-                        <span className="mem-mode-deck-chevron" aria-hidden>
-                          {expanded ? '▼' : '▶'}
-                        </span>
-                        <span className="mem-mode-deck-title-text">{deck.name}</span>
+                        전체 카드
                       </button>
-                      {expanded ? (
-                        <div className="mem-mode-pack-grid">
-                          {(packsByDeck[deck.id] || []).map((pack) => (
-                            <label key={pack.id} className="mem-mode-pack-label">
-                              <input
-                                type="checkbox"
-                                checked={selectedPackIds.includes(pack.id)}
-                                onChange={() => togglePack(pack.id, deck.id)}
-                              />
-                              <span className="mem-mode-pack-name">{pack.name}</span>
-                              <span className="mem-mode-pack-type">{PACK_TYPE_LABEL[pack.type] || pack.type}</span>
-                            </label>
-                          ))}
-                        </div>
-                      ) : null}
+                      <button
+                        type="button"
+                        className={`mem-mode-scope-btn ${reviewScope === 'notMemorized' ? 'active' : ''}`}
+                        onClick={() => setReviewScope('notMemorized')}
+                      >
+                        안외움만
+                      </button>
                     </div>
-                  );
-                })}
+                  </div>
+                  {!reviewScope && (
+                    <div className="mem-note-row mem-mode-scope-help">시작 전에 학습 범위를 선택해주세요.</div>
+                  )}
+
+                  <label className="mem-note-row mem-mode-text-only-toggle">
+                    <input
+                      type="checkbox"
+                      checked={hideImages}
+                      onChange={(e) => setHideImages(e.target.checked)}
+                    />
+                    <span>사진 없이 (글·문제·힌트만)</span>
+                  </label>
+
+                  <label className="mem-note-row mem-mode-text-only-toggle">
+                    <input
+                      type="checkbox"
+                      checked={!shuffleOrder}
+                      onChange={(e) => setShuffleOrder(!e.target.checked)}
+                    />
+                    <span>순서대로 (섞지 않기)</span>
+                  </label>
+
+                  {decks.map((deck) => {
+                    const expanded = !!deckExpandedById[deck.id];
+                    return (
+                      <div key={deck.id} className="mem-mode-deck-group">
+                        <button
+                          type="button"
+                          className="mem-note-row mem-mode-deck-header"
+                          aria-expanded={expanded}
+                          onClick={() => toggleDeckExpand(deck.id)}
+                        >
+                          <span className="mem-mode-deck-chevron" aria-hidden>
+                            {expanded ? '▼' : '▶'}
+                          </span>
+                          <span className="mem-mode-deck-title-text">{deck.name}</span>
+                        </button>
+                        {expanded ? (
+                          <div className="mem-mode-pack-grid">
+                            {(packsByDeck[deck.id] || []).map((pack) => (
+                              <label key={pack.id} className="mem-note-row mem-mode-pack-label">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedPackIds.includes(pack.id)}
+                                  onChange={() => togglePack(pack.id, deck.id)}
+                                />
+                                <span className="mem-mode-pack-name">{pack.name}</span>
+                                <span className="mem-mode-pack-type">{PACK_TYPE_LABEL[pack.type] || pack.type}</span>
+                              </label>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
 
                 <div className="mem-mode-select-actions">
                   <button
@@ -663,8 +657,9 @@ function MemorizationGameMode({
               </div>
               )}
 
-              <div className="mem-mode-card-body">
-                <div className={`mem-mode-content-wrap ${(!hideImages && currentImagePath) ? 'has-image' : ''}`}>
+              <div className="mem-mode-card-body mem-note-paper mem-note-paper--play">
+                <div className="mem-note-paper-margin" aria-hidden="true" />
+                <div className={`mem-note-paper-rows mem-mode-content-wrap ${(!hideImages && currentImagePath) ? 'has-image' : ''}`}>
                   {!hideImages && currentImagePath && (
                     <div className="mem-mode-image-side">
                       <img
@@ -676,7 +671,7 @@ function MemorizationGameMode({
                   )}
 
                   <div className="mem-mode-content-side">
-                    <div className={`mem-mode-main-text ${currentCard?.card_type === 'multipleChoice' ? 'is-mcq' : ''}`}>
+                    <div className={`mem-mode-main-text mem-note-row ${currentCard?.card_type === 'multipleChoice' ? 'is-mcq' : ''}`}>
                       {currentCard?.card_type === 'multipleChoice' && mcq ? (
                         <RichDocInline
                           doc={mcq.questionDoc}

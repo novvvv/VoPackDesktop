@@ -61,27 +61,34 @@
     font-weight: 700;
 }
 
-/* 빈칸 세그먼트는 아래 .rich-seg--cloze*.rich-seg--highlight 에서 처리 */
+/* 일반 형광 (빈칸 아닌 경우) */
 .rich-seg--highlight:not(.rich-seg--cloze) {
-    background: #fff59d;
+    background: #fff5b1;
     border-radius: 3px;
-    padding: 1px 3px;
+    padding: 0 3px;
     box-decoration-break: clone;
 }
 
 [data-theme="dark"] .rich-seg--highlight:not(.rich-seg--cloze) {
-    background: rgba(212, 196, 80, 0.55);
+    background: rgba(255, 255, 255, 0.1);
     color: inherit;
 }
 
+/* 인라인 코드 (Notion 스타일 - 연한 회색 배경 + 살짝 다른 글꼴) */
 .rich-seg--code {
     background: var(--rich-code-bg);
     color: var(--rich-code-fg);
     border: 1px solid var(--rich-code-border);
     border-radius: 4px;
     padding: 1px 5px;
-    font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.875em;
+    font-family:
+        ui-monospace,
+        "JetBrains Mono",
+        "SF Mono",
+        Menlo,
+        Consolas,
+        monospace;
+    font-size: 0.86em;
     vertical-align: baseline;
     box-decoration-break: clone;
 }
@@ -90,89 +97,230 @@
     font-weight: 700;
 }
 
-/* 빈칸 공개 + 코드: 노란 막대와 맞추고 검은 박스 대신 얇은 테두리·모노만 */
-.rich-seg--cloze-revealed.rich-seg--code {
-    background: rgba(255, 245, 157, 0.55);
-    color: var(--text-primary);
-    border-color: color-mix(in srgb, var(--border-color) 75%, var(--text-muted));
-}
-
-.rich-seg--cloze-revealed.rich-seg--code.rich-seg--highlight {
-    background: #fff59d;
-}
-
-[data-theme="dark"] .rich-seg--cloze-revealed.rich-seg--code {
-    background: rgba(212, 196, 80, 0.35);
-    color: var(--text-primary);
-    border-color: color-mix(in srgb, var(--border-color) 80%, transparent);
-}
-
-[data-theme="dark"] .rich-seg--cloze-revealed.rich-seg--code.rich-seg--highlight {
-    background: rgba(212, 196, 80, 0.55);
-}
-
-.rich-seg--cloze:not(.rich-seg--cloze-revealed) {
+/* ───── 학습 모드: 가려진 빈칸 ───── */
+.rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview) {
     display: inline-block;
-    min-width: 3.75em;
-    padding: 0 2px 3px;
+    min-width: 3.5em;
+    padding: 0 2px 2px;
     margin: 0 1px;
     vertical-align: baseline;
     font-weight: 400;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
     color: transparent;
-    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 55%, var(--border-color));
+    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 50%, var(--border-color));
     background: transparent;
-    transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    transition: color 0.12s ease, border-color 0.12s ease, background 0.15s ease;
     user-select: none;
-    line-height: 1.35;
+    line-height: 1.4;
+    cursor: pointer;
 }
 
-.rich-seg--cloze:not(.rich-seg--cloze-revealed):hover {
-    border-bottom-color: color-mix(in srgb, var(--text-secondary) 65%, transparent);
+.rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview):hover {
+    border-bottom-color: color-mix(in srgb, var(--accent-primary) 65%, transparent);
+    background: color-mix(in srgb, var(--accent-primary) 5%, transparent);
 }
 
-/* 빈칸+형광: 학습 화면과 동일 노랑 막대 안에서 투명 글자 */
-.rich-seg--cloze:not(.rich-seg--cloze-revealed).rich-seg--highlight {
-    background: rgba(255, 245, 157, 0.75);
+/* 가려진 빈칸 + 형광 */
+.rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview).rich-seg--highlight {
+    background: rgba(255, 245, 157, 0.7);
+    border-radius: 3px;
+    border-bottom: 1px dashed color-mix(in srgb, #b09a25 70%, transparent);
 }
 
+/* ───── 학습 모드: 공개된 빈칸 (마커 없음 - 본문과 동일) ───── */
 .rich-seg--cloze-revealed {
     min-width: 0 !important;
     color: var(--text-primary);
     font-weight: 400;
     border-bottom: none !important;
-    box-shadow: none;
-    background: rgba(255, 245, 157, 0.55);
-    border-radius: 3px;
-    padding: 1px 5px;
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
     user-select: text;
     cursor: inherit;
 }
 
-/* 공개 빈칸 + 형광 마크 동시 적용 시 */
 .rich-seg--cloze-revealed.rich-seg--highlight {
-    background: #fff59d;
+    background: #fff5b1;
+    border-radius: 3px;
+    padding: 0 3px;
+    box-decoration-break: clone;
 }
 
 [data-theme="dark"] .rich-seg--cloze-revealed {
-    background: rgba(212, 196, 80, 0.35);
+    background: transparent;
     color: var(--text-primary);
 }
 
 [data-theme="dark"] .rich-seg--cloze-revealed.rich-seg--highlight {
-    background: rgba(212, 196, 80, 0.55);
+    background: rgba(255, 255, 255, 0.1);
+    color: inherit;
 }
 
-.cam-preview .rich-seg--cloze:not(.rich-seg--cloze-revealed) {
+.rich-seg--cloze-revealed.rich-seg--code {
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+/* ───── 편집 미리보기: 빈칸 마커 — 색칠 없이 점선 밑줄만 ───── */
+.rich-seg--cloze-preview {
+    color: var(--text-primary);
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 65%, transparent);
+    cursor: help;
+    box-decoration-break: clone;
+}
+
+.rich-seg--cloze-preview.rich-seg--highlight {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+}
+
+[data-theme="dark"] .rich-seg--cloze-preview {
+    color: var(--text-primary);
+    background: transparent;
+    border-bottom-color: rgba(255, 255, 255, 0.36);
+}
+
+[data-theme="dark"] .rich-seg--cloze-preview.rich-seg--highlight {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+}
+
+/* 다크 테마 학습 빈칸(인라인): 흰 점선·어두운 패드만 */
+[data-theme="dark"] .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview) {
+    border-bottom-color: rgba(255, 255, 255, 0.38);
+}
+
+[data-theme="dark"] .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview):hover {
+    border-bottom-color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="dark"] .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview).rich-seg--highlight {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.cam-preview .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview),
+.rich-editor-preview .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview) {
     cursor: default;
     pointer-events: none;
 }
 
-.mem-mode-cloze-content .rich-seg--cloze:not(.rich-seg--cloze-revealed),
-.game-mode-cloze-text .rich-seg--cloze:not(.rich-seg--cloze-revealed) {
+.mem-mode-cloze-content .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview),
+.game-mode-cloze-text .rich-seg--cloze:not(.rich-seg--cloze-revealed):not(.rich-seg--cloze-preview) {
     cursor: pointer;
+}
+
+/* 연속 줄 전체가 코드인 경우 <pre> 블록 (Notion / Linear 스타일) */
+.rich-doc-inline {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
+}
+
+/* 코드 문단(<pre>) — 노트 줄에 그대로 얹힘. 줄마다 밑줄 그려서 정렬 유지 */
+.rich-code-block {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    max-width: 100%;
+    overflow: visible;
+}
+
+.rich-code-block__inner {
+    display: block;
+    padding: 0;
+    margin: 0;
+    font-family:
+        ui-monospace,
+        "JetBrains Mono",
+        "SF Mono",
+        Menlo,
+        Consolas,
+        monospace;
+    font-size: 0.92em;
+    line-height: 1.85;
+    letter-spacing: 0;
+    color: var(--text-primary);
+    white-space: pre-wrap;
+    overflow-x: auto;
+    tab-size: 2;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.85em - 1px),
+        var(--rich-note-line) calc(1.85em - 1px),
+        var(--rich-note-line) 1.85em
+    );
+    background-size: 100% 1.85em;
+    background-repeat: repeat;
+    background-position: 0 0;
+    border-radius: 0;
+}
+
+[data-theme="dark"] .rich-code-block__inner {
+    color: #f7f7f7;
+}
+
+.rich-code-block__tok--bold {
+    font-weight: 700;
+}
+
+/* ───── 코드블록 내 빈칸 (cloze) ───── */
+.rich-code-block__cloze {
+    display: inline;
+    padding: 0;
+    border-radius: 0;
+    transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.rich-code-block__cloze--hidden {
+    color: transparent;
+    background: transparent;
+    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 60%, transparent);
+    cursor: pointer;
+    user-select: none;
+}
+
+.rich-code-block__cloze--hidden:hover {
+    border-bottom-color: var(--text-secondary);
+}
+
+.rich-code-block__cloze--revealed {
+    color: var(--text-primary);
+    background: transparent;
+}
+
+[data-theme="dark"] .rich-code-block__cloze--revealed {
+    color: #f7f7f7;
+}
+
+[data-theme="dark"] .rich-code-block__cloze--hidden {
+    border-bottom-color: rgba(255, 255, 255, 0.36);
+}
+
+[data-theme="dark"] .rich-code-block__cloze--hidden:hover {
+    border-bottom-color: rgba(255, 255, 255, 0.6);
+}
+
+/* 미리보기: 빈칸 마커 — 색칠 없이 점선 밑줄만 */
+.rich-code-block__cloze--preview {
+    color: var(--text-primary);
+    background: transparent;
+    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 60%, transparent);
+    cursor: help;
+}
+
+[data-theme="dark"] .rich-code-block__cloze--preview {
+    color: #f5f5f5;
+    border-bottom-color: rgba(255, 255, 255, 0.36);
 }
 
 body {
@@ -1895,29 +2043,54 @@ body {
 
 .rich-editor-preview {
     margin-top: 8px;
-    padding: 8px 12px;
-    border: 1px solid #e5e3df;
-    border-radius: 8px;
-    background: #fafaf9;
+    padding: 10px 12px 10px 38px;
+    border: 1px solid #ecebe7;
+    border-radius: 10px;
     min-height: 40px;
-    font-size: 16px;
-    line-height: 1.55;
+    font-size: 15px;
+    line-height: 1.7;
+    letter-spacing: -0.005em;
     color: #37352f;
+    background-color: #faf9f7;
+    position: relative;
+}
+
+.rich-editor-preview::before {
+    content: '';
+    position: absolute;
+    left: 24px;
+    top: 6px;
+    bottom: 6px;
+    width: 1px;
+    background: var(--rich-note-margin);
+    pointer-events: none;
 }
 
 [data-theme="dark"] .rich-editor-preview {
-    border-color: #333;
-    background: #1a1a1a;
-    color: #e0e0e0;
+    border-color: #2e2e2e;
+    background-color: #121212;
+    color: #eaeaea;
 }
 
 .rich-editor-preview p {
-    margin: 0 0 2px 0;
+    margin: 0;
+    padding: 0;
+    min-height: 1.7em;
     white-space: pre-wrap;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.7em - 1px),
+        var(--rich-note-line) calc(1.7em - 1px),
+        var(--rich-note-line) 1.7em
+    );
+    background-size: 100% 1.7em;
+    background-repeat: repeat;
+    background-position: 0 0;
 }
 
-.rich-editor-preview p:last-child {
-    margin-bottom: 0;
+.rich-editor-preview p:empty {
+    min-height: 1.7em;
 }
 
 @media (max-width: 900px) {
@@ -2356,31 +2529,56 @@ body {
     margin-left: 4px;
 }
 
-/* ── Rich Preview ── */
+/* ── Rich Preview — 줄노트 (왼쪽 여백선 + 줄마다 밑줄) ── */
 .cam-preview {
     margin-top: 10px;
-    padding: 10px 12px;
+    padding: 12px 14px 12px 40px;
     border: 1px solid var(--border-light);
-    border-radius: 8px;
-    background: var(--bg-secondary);
-    font-size: 16px;
-    line-height: 1.55;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.7;
+    letter-spacing: -0.005em;
     color: var(--text-primary);
     min-height: 40px;
+    background-color: var(--bg-secondary);
+    position: relative;
+}
+
+.cam-preview::before {
+    content: '';
+    position: absolute;
+    left: 26px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--rich-note-margin);
+    pointer-events: none;
 }
 
 [data-theme="dark"] .cam-preview {
-    background: #1a1a1a;
+    background-color: #121212;
     border-color: #2e2e2e;
-    color: #d0d0d0;
+    color: #eaeaea;
 }
 
 .cam-preview-line {
-    margin: 0 0 2px;
+    margin: 0;
+    padding: 0;
+    min-height: 1.7em;
     white-space: pre-wrap;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.7em - 1px),
+        var(--rich-note-line) calc(1.7em - 1px),
+        var(--rich-note-line) 1.7em
+    );
+    background-size: 100% 1.7em;
+    background-repeat: repeat;
+    background-position: 0 0;
 }
 
-.cam-preview-line:last-child { margin-bottom: 0; }
+.cam-preview-line:empty { min-height: 1.7em; }
 
 /* ── Help text ── */
 .cam-help {

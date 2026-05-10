@@ -11,7 +11,7 @@ import {
   attachHintToDoc
 } from '../../utils/clozeRichContent';
 import McqRichField from './McqRichField';
-import { richSegClassName } from '../../utils/richSegClasses';
+import RichDocBlockList from '../RichDocBlockList';
 
 export const PACK_TYPE_META = {
   basic:          { label: 'Basic',    desc: '앞·뒷면 카드' },
@@ -27,32 +27,11 @@ export function RichPreview({ doc: rawDoc }) {
   if (!hasContent) return null;
   return (
     <div className="cam-preview">
-      {blocks.map((block, bi) => (
-        <p key={bi} className="cam-preview-line">
-          {(block.segments || []).map((seg, si) => {
-            const marks = Array.isArray(seg.marks) ? seg.marks : [];
-            const bold = marks.includes('bold');
-            const hl   = marks.includes('highlight');
-            const cl   = marks.includes('cloze');
-            const code = marks.includes('code');
-            return (
-              <span
-                key={si}
-                className={richSegClassName({
-                  bold,
-                  highlight: hl,
-                  code,
-                  cloze: cl,
-                  clozeRevealed: false
-                })}
-                title={cl ? `정답: ${seg.answer || seg.text || ''}` : undefined}
-              >
-                {cl ? '' : seg.text}
-              </span>
-            );
-          })}
-        </p>
-      ))}
+      <RichDocBlockList
+        blocks={blocks}
+        paragraphClassName="cam-preview-line"
+        mode="preview"
+      />
     </div>
   );
 }

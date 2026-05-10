@@ -16,19 +16,21 @@ export function readMemGameSelectPrefs() {
         data.reviewScope === 'all' || data.reviewScope === 'notMemorized'
           ? data.reviewScope
           : null,
-      hideImages: typeof data.hideImages === 'boolean' ? data.hideImages : null
+      hideImages: typeof data.hideImages === 'boolean' ? data.hideImages : null,
+      shuffleOrder: typeof data.shuffleOrder === 'boolean' ? data.shuffleOrder : null
     };
   } catch {
     return null;
   }
 }
 
-export function writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages }) {
+export function writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages, shuffleOrder }) {
   try {
     const payload = {
       selectedPackIds: Array.isArray(selectedPackIds) ? [...new Set(selectedPackIds)] : [],
       reviewScope: reviewScope === 'all' || reviewScope === 'notMemorized' ? reviewScope : null,
-      hideImages: !!hideImages
+      hideImages: !!hideImages,
+      shuffleOrder: shuffleOrder !== false
     };
     localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
     localStorage.setItem(LEGACY_HIDE_KEY, payload.hideImages ? '1' : '0');

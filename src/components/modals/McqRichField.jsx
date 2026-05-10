@@ -5,7 +5,7 @@ import {
   applyMarkToSelection,
   applyPlainTextEdit
 } from '../../utils/clozeRichContent';
-import { richSegClassName } from '../../utils/richSegClasses';
+import RichDocBlockList from '../RichDocBlockList';
 
 export default function McqRichField({
   textareaId,
@@ -67,32 +67,11 @@ export default function McqRichField({
         </small>
       ) : null}
       <div className="rich-editor-preview">
-        {(previewDoc.blocks || []).map((block, blockIndex) => (
-          <p key={`mcq-prev-${textareaId}-${blockIndex}`}>
-            {(block.segments || []).map((seg, segIndex) => {
-              const marks = Array.isArray(seg.marks) ? seg.marks : [];
-              const isBold = marks.includes('bold');
-              const isHighlight = marks.includes('highlight');
-              const isCloze = marks.includes('cloze');
-              const isCode = marks.includes('code');
-              return (
-                <span
-                  key={`seg-${blockIndex}-${segIndex}`}
-                  className={richSegClassName({
-                    bold: isBold,
-                    highlight: isHighlight,
-                    code: isCode,
-                    cloze: isCloze,
-                    clozeRevealed: false
-                  })}
-                  title={isCloze ? `정답: ${seg.answer || seg.text || ''}` : undefined}
-                >
-                  {isCloze ? '' : seg.text}
-                </span>
-              );
-            })}
-          </p>
-        ))}
+        <RichDocBlockList
+          key={`mcq-prev-${textareaId}`}
+          blocks={previewDoc.blocks || []}
+          mode="preview"
+        />
       </div>
     </div>
   );

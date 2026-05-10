@@ -83,16 +83,109 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
-    color: var(--text-muted);
+    font-size: 13px;
+    color: var(--text-secondary);
     cursor: pointer;
     user-select: none;
-    margin: 8px 0 12px;
+    margin: 0;
 }
 
 .mem-mode-text-only-toggle input {
     accent-color: var(--text-primary);
     cursor: pointer;
+}
+
+/* ───────────────────────────────────────────────
+ *  노트지 (메모 게임 모드 공용)
+ *   - 좌측 빨간 마진선 + 줄마다 1.7em 가로줄
+ *   - 자식 .mem-note-row 가 한 줄(1.7em) 차지
+ * ─────────────────────────────────────────────── */
+.mem-note-paper {
+    position: relative;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 14px 18px 14px 44px;
+    box-shadow: none;
+}
+
+[data-theme="dark"] .mem-note-paper {
+    background: transparent;
+    border: none;
+}
+
+.mem-note-paper-margin {
+    position: absolute;
+    left: 28px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--rich-note-margin);
+    pointer-events: none;
+}
+
+.mem-note-paper-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.7;
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .mem-note-paper-rows {
+    color: #eaeaea;
+}
+
+.mem-note-row {
+    margin: 0;
+    padding: 0;
+    min-height: 1.7em;
+    box-sizing: border-box;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.7em - 1px),
+        var(--rich-note-line) calc(1.7em - 1px),
+        var(--rich-note-line) 1.7em
+    );
+    background-size: 100% 1.7em;
+    background-repeat: repeat;
+    background-position: 0 0;
+    display: block;
+}
+
+button.mem-note-row,
+label.mem-note-row,
+.mem-note-row.mem-mode-scope-row,
+.mem-note-row.mem-mode-text-only-toggle,
+.mem-note-row.mem-mode-deck-header,
+.mem-note-row.mem-mode-pack-label {
+    display: flex;
+    align-items: center;
+}
+
+/* 본문(놀이) 모드 노트지: padding 다소 여유 */
+.mem-note-paper--play {
+    padding: 22px 26px 22px 48px;
+    margin-top: 0;
+}
+
+.mem-note-paper--play .mem-note-paper-margin {
+    left: 30px;
+    top: 14px;
+    bottom: 14px;
+}
+
+.mem-note-paper--play .mem-note-paper-rows {
+    font-size: 15.5px;
+    color: var(--text-primary);
+}
+
+/* 노트지 위 행이 아닌 일반 컨테이너 (그리드 등)는 줄 표시 없이 */
+.mem-mode-pack-grid,
+.mem-mode-deck-group {
+    background: transparent;
 }
 
 /* Deck 리스트 */
@@ -519,7 +612,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
-    margin-top: 10px;
+    margin-top: 0;
     width: 100%;
     max-width: 1120px;
 }
@@ -635,11 +728,64 @@
     margin: 0 0 4px;
 }
 
+/* 학습 화면 클로즈: 제목·본문·힌트가 한 컬럼으로 정렬 */
 .game-mode-cloze-text {
-    line-height: 1.55;
-    font-size: 16px;
+    line-height: 1.7;
+    font-size: 15.5px;
+    letter-spacing: -0.005em;
+    color: var(--text-primary);
+    font-weight: 400;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
-.game-mode-cloze-line { margin: 0 0 4px; }
+
+.game-mode-cloze-title {
+    font-weight: 700;
+    width: 100%;
+    text-align: left;
+    margin: 0;
+}
+
+/* 노트 종이 (제목/힌트는 바깥) */
+.game-mode-cloze-paper {
+    position: relative;
+    padding-left: 40px;
+    width: 100%;
+}
+
+.game-mode-cloze-paper::before {
+    content: '';
+    position: absolute;
+    left: 24px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--rich-note-margin);
+    pointer-events: none;
+}
+
+[data-theme="dark"] .game-mode-cloze-text {
+    color: #eaeaea;
+}
+
+.game-mode-cloze-line {
+    margin: 0;
+    padding: 0;
+    min-height: 1.7em;
+    white-space: pre-wrap;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.7em - 1px),
+        var(--rich-note-line) calc(1.7em - 1px),
+        var(--rich-note-line) 1.7em
+    );
+    background-size: 100% 1.7em;
+    background-repeat: repeat;
+    background-position: 0 0;
+}
+.game-mode-cloze-line:empty { min-height: 1.7em; }
 
 .game-mode-flip-btn {
     background: none;
@@ -932,10 +1078,7 @@
 }
 
 .mem-mode-select-shell {
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    padding: 0;
+    /* 노트지 외관은 .mem-note-paper에서 처리 */
 }
 
 .mem-mode-filter-toggle {
@@ -952,10 +1095,15 @@
     accent-color: #0F1A2B;
 }
 
+.mem-mode-scope-row {
+    /* 노트 행 안의 중앙 정렬 */
+    align-items: center;
+}
+
 .mem-mode-scope-select {
     display: inline-flex;
-    gap: 14px;
-    margin: 2px 0 8px;
+    gap: 16px;
+    margin: 0;
     padding: 0;
     border: none;
     border-radius: 0;
@@ -988,13 +1136,13 @@
 .mem-mode-scope-help {
     font-size: 12px;
     color: var(--text-muted);
-    margin-bottom: 10px;
+    margin: 0;
 }
 
 .mem-mode-deck-group {
-    margin-bottom: 10px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border-light);
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
 }
 
 .mem-mode-deck-header {
@@ -1002,20 +1150,20 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    margin: 0 0 4px;
-    padding: 6px 0;
+    margin: 0;
+    padding: 0;
     border: none;
     background: none;
     cursor: pointer;
     text-align: left;
     color: inherit;
     font: inherit;
-    border-radius: 4px;
-    transition: background 0.12s ease;
+    border-radius: 0;
+    transition: color 0.12s ease;
 }
 
-.mem-mode-deck-header:hover {
-    background: rgba(0, 0, 0, 0.03);
+.mem-mode-deck-header:hover .mem-mode-deck-title-text {
+    color: var(--text-primary);
 }
 
 .mem-mode-deck-chevron {
@@ -1040,17 +1188,17 @@
 .mem-mode-pack-grid {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0;
 }
 
 .mem-mode-pack-label {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    gap: 8px;
+    gap: 10px;
     color: var(--text-primary);
     font-size: 13px;
-    padding: 7px 0;
+    padding: 0 0 0 16px;
     border-radius: 0;
     border: none;
     cursor: pointer;
@@ -1177,7 +1325,8 @@
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    gap: 18px;
+    gap: 14px;
+    margin-inline: auto;
 }
 
 /* 이미지가 있을 땐 좌우 분할 */
@@ -1185,7 +1334,7 @@
     flex-direction: row;
     align-items: flex-start;
     justify-content: center;
-    gap: 36px;
+    gap: 28px;
     max-width: 980px;
 }
 
@@ -1227,26 +1376,36 @@
 
 .mem-mode-card-image {
     max-width: 100%;
-    max-height: 380px;
+    max-height: 360px;
     border-radius: 6px;
     object-fit: contain;
     border: 1px solid var(--border-color);
     background: transparent;
+    padding: 0;
+    box-shadow: none;
 }
 
-/* 제목 — 본문과 같은 크기, 살짝만 강조 */
+[data-theme="dark"] .mem-mode-card-image {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 제목 — 노트지 줄에 맞춰 줄간격 1.7em 행 */
 .mem-mode-main-text {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--text-title);
     letter-spacing: -0.01em;
-    line-height: 1.55;
+    line-height: 1.7;
     word-break: break-word;
     margin: 0;
     text-wrap: balance;
     max-width: 680px;
     width: 100%;
+    display: block;
+    align-items: flex-start;
 }
+
 
 .mem-mode-main-text.is-mcq {
     font-size: 17px;
@@ -1372,14 +1531,55 @@
     width: 100%;
     max-width: 680px;
     text-align: left;
-    line-height: 1.55;
-    font-size: 16px;
+    line-height: 1.7;
+    font-size: 15.5px;
+    letter-spacing: -0.005em;
     color: var(--text-primary);
+    font-weight: 400;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.mem-mode-cloze-paper {
+    position: relative;
+    padding-left: 40px;
+    width: 100%;
+}
+
+.mem-mode-cloze-paper::before {
+    content: '';
+    position: absolute;
+    left: 24px;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--rich-note-margin);
+    pointer-events: none;
+}
+
+[data-theme="dark"] .mem-mode-cloze-content {
+    color: #eaeaea;
 }
 
 .mem-mode-cloze-paragraph {
-    margin: 0 0 6px 0;
+    margin: 0;
+    padding: 0;
+    min-height: 1.7em;
+    white-space: pre-wrap;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent calc(1.7em - 1px),
+        var(--rich-note-line) calc(1.7em - 1px),
+        var(--rich-note-line) 1.7em
+    );
+    background-size: 100% 1.7em;
+    background-repeat: repeat;
+    background-position: 0 0;
 }
+
+.mem-mode-cloze-paragraph:empty { min-height: 1.7em; }
 
 /* cloze 세그먼트 스타일은 styles.css .rich-seg-* 공통 규칙 사용 */
 
@@ -1389,7 +1589,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 0;
     width: 100%;
     max-width: 680px;
 }

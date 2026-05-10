@@ -1,6 +1,7 @@
 import React from 'react';
 import { parseDoc, plainTextFromDoc } from '../utils/clozeRichContent';
-import { richSegClassName } from '../utils/richSegClasses';
+import { groupDocBlocksForCodeRuns } from '../utils/richDocCodeRuns';
+import { SegmentsInParagraph, CodeRunBlock } from './RichDocBlockList';
 
 /**
  * clozeRich doc 형식(blob)을 문제/힌트 등 한 줄 또는 여러 문단 인라인으로 표시합니다.
@@ -18,33 +19,35 @@ export default function RichDocInline({ doc, plainFallback = '', className }) {
     return <span className={className}>{plainFallback}</span>;
   }
 
-  return (
-    <span className={className}>
-      {(parsed.blocks || []).map((block, blockIndex) => (
-        <React.Fragment key={`rd-${blockIndex}`}>
-          {blockIndex > 0 ? <br /> : null}
-          {(block.segments || []).map((seg, segIndex) => {
-            const marks = Array.isArray(seg.marks) ? seg.marks : [];
-            const isBold = marks.includes('bold');
-            const isHighlight = marks.includes('highlight');
-            const isCloze = marks.includes('cloze');
-            const isCode = marks.includes('code');
-            const cn = richSegClassName({
-              bold: isBold,
-              highlight: isHighlight,
-              code: isCode,
-              cloze: isCloze,
-              clozeRevealed: isCloze
-            });
+  const grouped = groupDocBlocksForCodeRuns(parsed.blocks || []);
 
-            return (
-              <span key={`rd-${blockIndex}-${segIndex}`} className={cn}>
-                {isCloze ? (seg.answer || seg.text || '') : (seg.text || '')}
-              </span>
-            );
-          })}
-        </React.Fragment>
-      ))}
-    </span>
+  return (
+    <div className={className ? `rich-doc-inline ${className}` : 'rich-doc-inline'}>
+      {grouped.map((item, gi) => {
+        if (item.kind === 'codeRun' || item.kind === 'codeRunCloze') {
+          return (
+            <CodeRunBlock
+              key={`hint-cr-${item.startBlockIndex}`}
+              paragraphs={item.paragraphs}
+              startBlockIndex={item.startBlockIndex}
+              hasCloze={item.kind === 'codeRunCloze'}
+              mode="plain"
+            />
+          );
+        }
+        const { blockIndex, block } = item;
+        return (
+          <React.Fragment key={`hint-b-${blockIndex}`}>
+            {gi > 0 ? <br /> : null}
+            <SegmentsInParagraph
+              block={block}
+              blockIndex={blockIndex}
+              revealedClozeIds={[]}
+              mode="plain"
+            />
+          </React.Fragment>
+        );
+      })}
+    </div>
   );
 }

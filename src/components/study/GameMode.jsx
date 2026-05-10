@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { cardAPI, packAPI, systemAPI } from '../../api';
 import { parseDoc, extractHintFromDoc } from '../../utils/clozeRichContent';
-import { richSegClassName } from '../../utils/richSegClasses';
 import RichDocInline from '../RichDocInline';
+import RichDocBlockList from '../RichDocBlockList';
 
 // Deck/Pack 선택 화면 (계층 구조)
 function DeckPackSelector({ decks, onStart, onCancel }) {
@@ -319,50 +319,15 @@ function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
         const hintDoc = extractHintFromDoc(currentCard?.content_json);
         return (
             <div className="game-mode-card-text game-mode-cloze-text">
-                <div style={{ fontWeight: 700, marginBottom: '10px', width: '100%', textAlign: 'left' }}>{currentCard?.title || currentCard?.front}</div>
-                {blocks.map((block, blockIndex) => (
-                    <p key={`block-${blockIndex}`} className="game-mode-cloze-line">
-                        {(block.segments || []).map((seg, segIndex) => {
-                            const marks = Array.isArray(seg.marks) ? seg.marks : [];
-                            const isCloze = marks.includes('cloze');
-                            const isBold = marks.includes('bold');
-                            const isHighlight = marks.includes('highlight');
-                            const isCode = marks.includes('code');
-                            const clozeId = seg.clozeId || `cloze-${blockIndex}-${segIndex}`;
-                            const isRevealed = revealedClozeIds.includes(clozeId);
-                            const cn = richSegClassName({
-                                bold: isBold,
-                                highlight: isHighlight,
-                                code: isCode,
-                                cloze: isCloze,
-                                clozeRevealed: isCloze && isRevealed
-                            });
-
-                            if (isCloze) {
-                                return (
-                                    <span
-                                        key={`${blockIndex}-${segIndex}`}
-                                        className={cn}
-                                        onClick={() => {
-                                            if (!isRevealed) {
-                                                setRevealedClozeIds((prev) => [...prev, clozeId]);
-                                            }
-                                        }}
-                                        title={isRevealed ? '정답 공개됨' : '클릭하면 정답 공개'}
-                                    >
-                                        {isRevealed ? (seg.answer || seg.text) : ''}
-                                    </span>
-                                );
-                            }
-
-                            return (
-                                <span key={`${blockIndex}-${segIndex}`} className={cn}>
-                                    {seg.text}
-                                </span>
-                            );
-                        })}
-                    </p>
-                ))}
+                <div className="game-mode-cloze-title">{currentCard?.title || currentCard?.front}</div>
+                <div className="game-mode-cloze-paper">
+                    <RichDocBlockList
+                        blocks={blocks}
+                        revealedClozeIds={revealedClozeIds}
+                        onRevealCloze={(id) => setRevealedClozeIds((prev) => [...prev, id])}
+                        paragraphClassName="game-mode-cloze-line"
+                    />
+                </div>
                 {hintDoc && (
                     <div className="game-mode-mcq-hint-wrap">
                         <button
