@@ -5,9 +5,12 @@
   "main": "main.js",
   "scripts": {
     "build": "webpack --mode production",
-    "dev": "webpack --mode development --watch",
+    "dev": "webpack --mode development --watch & electron .",
+    "dev:webpack": "webpack --mode development --watch",
+    "dev:electron": "electron .",
     "start": "npm run build && electron .",
-    "postinstall": "electron-rebuild",
+    "postinstall": "node node_modules/electron/install.js && electron-rebuild",
+    "install-electron": "node node_modules/electron/install.js",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win",
@@ -33,9 +36,11 @@
   },
   "dependencies": {
     "better-sqlite3": "^12.5.0",
+    "chart.js": "^4.5.1",
     "chokidar": "^3.5.3",
     "papaparse": "^5.5.3",
     "react": "^19.2.3",
+    "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.3"
   }
 }

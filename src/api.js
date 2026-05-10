@@ -21,9 +21,10 @@ export const packAPI = {
 // Card 관련 API
 export const cardAPI = {
   getByPackId: (packId) => ipcRenderer.invoke('card:getByPackId', packId),
+  getByDeckId: (deckId) => ipcRenderer.invoke('card:getByDeckId', deckId),
   getById: (id) => ipcRenderer.invoke('card:getById', id),
-  create: (packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => ipcRenderer.invoke('card:create', packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath),
-  update: (id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => ipcRenderer.invoke('card:update', id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath),
+  create: (packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) => ipcRenderer.invoke('card:create', packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, title, contentJson, cardSchemaVersion),
+  update: (id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) => ipcRenderer.invoke('card:update', id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, title, contentJson, cardSchemaVersion),
   delete: (id) => ipcRenderer.invoke('card:delete', id),
   // SM2 알고리즘 관련
   review: (cardId, quality) => ipcRenderer.invoke('card:review', cardId, quality),
@@ -34,7 +35,9 @@ export const cardAPI = {
   uploadImage: (sourcePath, cardId) => ipcRenderer.invoke('card:uploadImage', sourcePath, cardId), // 이미지 파일 업로드 및 저장
   // 즐겨찾기 관련
   toggleFavorite: (cardId) => ipcRenderer.invoke('card:toggleFavorite', cardId), // 즐겨찾기 토글
-  getFavorites: () => ipcRenderer.invoke('card:getFavorites') // 즐겨찾기된 모든 카드 조회
+  getFavorites: () => ipcRenderer.invoke('card:getFavorites'), // 즐겨찾기된 모든 카드 조회
+  // 암기 모드 관련
+  setMemorizationStatus: (cardId, status) => ipcRenderer.invoke('card:setMemorizationStatus', cardId, status)
 };
 
 // CSV 관련 API
@@ -44,7 +47,14 @@ export const csvAPI = {
   connect: (packId, csvPath) => ipcRenderer.invoke('csv:connect', packId, csvPath), // Pack에 CSV 파일을 연결한다 (파일감시)
   disconnect: (packId) => ipcRenderer.invoke('csv:disconnect', packId), // CSV 파일 연결을 해제한다. 
   sync: (packId) => ipcRenderer.invoke('csv:sync', packId), // CSV 파일을 수동으로 다시 읽어 동기화한다.
-  generateAndConnect: (packId, csvPath) => ipcRenderer.invoke('csv:generateAndConnect', packId, csvPath) // CSV 파일을 생성하고 연결한다.
+  generateAndConnect: (packId, csvPath) => ipcRenderer.invoke('csv:generateAndConnect', packId, csvPath), // CSV 파일을 생성하고 연결한다.
+  // CSV 동기화 완료 이벤트 수신 (callback: (packId) => void), 해제 함수 반환
+  onSynced: (callback) => {
+    const { ipcRenderer: ipc } = require('electron');
+    const handler = (_event, data) => callback(data.packId);
+    ipc.on('csv:synced', handler);
+    return () => ipc.removeListener('csv:synced', handler);
+  }
 };
 
 // Gallery 관련 API

@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { deckAPI, packAPI, cardAPI, csvAPI } from './api';
 import { formatDate } from './utils';
+import { clearMemorizationSession, getMemorizationSessionPreview } from './utils/memorizationSession';
 import Sidebar from './components/layout/Sidebar';
 import RightSidebar from './components/layout/RightSidebar';
 import MainContent from './components/layout/MainContent';
 import Dashboard from './components/layout/Dashboard';
+import MemorizationStatusView from './components/layout/MemorizationStatusView';
 import GameMode from './components/study/GameMode';
 import DeckEditModal from './components/modals/DeckEditModal';
 import DeckAddModal from './components/modals/DeckAddModal';
@@ -33,6 +35,9 @@ function App() {
 
   // 게임 모드 관련 state
   const [isGameMode, setIsGameMode] = useState(false); // 게임 모드 여부
+  const [isMemorizationGameMode, setIsMemorizationGameMode] = useState(false); // 암기 게임 모드 여부
+  const [resumeMemorizationGame, setResumeMemorizationGame] = useState(false);
+  const [memSessionPreview, setMemSessionPreview] = useState(() => getMemorizationSessionPreview());
 
   // 빠른 단어 추가 모달 관련 state
   const [showQuickAddModal, setShowQuickAddModal] = useState(false);
@@ -49,9 +54,44 @@ function App() {
 
   // RightSidebar 통계 갱신용 트리거 (카드 변경 시 +1)
   const [statsRefreshTrigger, setStatsRefreshTrigger] = useState(0);
+  const [isLeftSidebarVisible, setIsLeftSidebarVisible] = useState(true);
+  const [isRightSidebarVisible, setIsRightSidebarVisible] = useState(true);
+  const [deckMemorizationStats, setDeckMemorizationStats] = useState({});
 
   // 통계 갱신 함수
   const refreshStats = () => setStatsRefreshTrigger(prev => prev + 1);
+
+  const refreshMemSessionPreview = useCallback(() => {
+    setMemSessionPreview(getMemorizationSessionPreview());
+  }, []);
+
+  useEffect(() => {
+    refreshMemSessionPreview();
+  }, [statsRefreshTrigger, refreshMemSessionPreview]);
+
+  useEffect(() => {
+    async function loadDeckMemorizationStats() {
+      if (!decks || decks.length === 0) {
+        setDeckMemorizationStats({});
+        return;
+      }
+      try {
+        const entries = await Promise.all(
+          decks.map(async (deck) => {
+            const deckCards = await cardAPI.getByDeckId(deck.id);
+            const total = deckCards.length;
+            const memorized = deckCards.filter((card) => card.memorization_status === 1).length;
+            const rate = total > 0 ? Math.round((memorized / total) * 100) : 0;
+            return [deck.id, { total, memorized, rate }];
+          })
+        );
+        setDeckMemorizationStats(Object.fromEntries(entries));
+      } catch (error) {
+        console.error('덱 암기 통계 로드 실패:', error);
+      }
+    }
+    loadDeckMemorizationStats();
+  }, [decks, statsRefreshTrigger]);
 
   // ** 다크모드 토글 시 body에 data-theme 속성 설정 **
   useEffect(() => {
@@ -76,7 +116,7 @@ function App() {
 
   // ** selectedDeckId가 변경될 떄마다 덱 정보 호출 loadDeckData ** 
   useEffect(() => {
-    if (selectedDeckId) {
+    if (selectedDeckId && typeof selectedDeckId === 'number') {
       loadDeckData(selectedDeckId);
 
       // 덱이 변경되면 Pack 선택 초기화
@@ -86,6 +126,20 @@ function App() {
 
     }
   }, [selectedDeckId]);
+
+  // [method] loadCards : packId로 해당 팩의 카드 목록 로드 
+  const loadCards = useCallback(async (packId) => {
+    try {
+      const pack = await packAPI.getById(packId);
+      const cardsData = await cardAPI.getByPackId(packId);
+      setSelectedPack(pack);
+      setCards(cardsData);
+    }
+    catch (error) {
+      // TODO: 추후에 랜더링 페이지 제작 
+      console.error('카드 로드 실패:', error);
+    }
+  }, []);
 
   // ** selectedPackId가 변경될 때마다 카드 정보 호출 loadCards **
   useEffect(() => {
@@ -108,6 +162,21 @@ function App() {
       loadFavorites();
     }
   }, [selectedDeckId]);
+
+  // ** CSV 동기화 완료 시 카드 목록 자동 갱신 **
+  const selectedPackIdRef = useRef(selectedPackId);
+  useEffect(() => { selectedPackIdRef.current = selectedPackId; }, [selectedPackId]);
+
+  useEffect(() => {
+    const unsubscribe = csvAPI.onSynced(async (packId) => {
+      const currentPackId = selectedPackIdRef.current;
+      if (currentPackId && currentPackId === packId) {
+        await loadCards(packId);
+        refreshStats();
+      }
+    });
+    return unsubscribe;
+  }, [loadCards]);
 
   async function loadDecks() {
     try {
@@ -140,21 +209,6 @@ function App() {
     setCurrentView('main'); // 덱 선택 시 메인 뷰로 전환
   }
 
-
-  // [method] loadCards : packId로 해당 팩의 카드 목록 로드 
-  async function loadCards(packId) {
-    try {
-      const pack = await packAPI.getById(packId);
-      const cardsData = await cardAPI.getByPackId(packId);
-      setSelectedPack(pack);
-      setCards(cardsData);
-    }
-    catch (error) {
-      // TODO: 추후에 랜더링 페이지 제작 
-      console.error('카드 로드 실패:', error);
-    }
-  }
-
   // [method::handler] handlePackSelect : Pack Handler 
   function handlePackSelect(packId) {
     setSelectedPackId(packId);
@@ -179,9 +233,56 @@ function App() {
     // cards는 useEffect에서 자동으로 로드됨
   }
 
+  function handleMemorizationViewClick() {
+    setCurrentView('main');
+    setSelectedDeckId('memorization-status');
+    setSelectedDeck(null);
+    setPacks([]);
+    setSelectedPackId(null);
+    setSelectedPack(null);
+    setCards([]);
+  }
+
   // [method::handler] handleStartGame : 게임 시작 핸들러
   function handleStartGame() {
+    setIsMemorizationGameMode(false);
+    setResumeMemorizationGame(false);
     setIsGameMode(true);
+    setCurrentView('dashboard');
+  }
+
+  function handleStartMemorizationGame() {
+    const preview = getMemorizationSessionPreview();
+    if (preview) {
+      const ok = window.confirm(
+        `진행중인 암기 학습이 있습니다 (${preview.at}/${preview.total}).\n\n새로 시작하면 진행 기록이 초기화됩니다.\n정말 새로 시작할까요?`
+      );
+      if (!ok) {
+        handleResumeMemorizationGame();
+        return;
+      }
+      clearMemorizationSession();
+      refreshMemSessionPreview();
+    }
+    setIsGameMode(false);
+    setResumeMemorizationGame(false);
+    setIsMemorizationGameMode(true);
+    setCurrentView('dashboard');
+  }
+
+  function handleResumeMemorizationGame() {
+    if (!decks || decks.length === 0) {
+      alert('먼저 덱을 추가해주세요.');
+      return;
+    }
+    setIsGameMode(false);
+    setResumeMemorizationGame(true);
+    setIsMemorizationGameMode(true);
+    setCurrentView('dashboard');
+  }
+
+  function handleResumeMemorizationConsumed() {
+    setResumeMemorizationGame(false);
   }
 
   // [method::handler] handleExitGame : 게임 종료 핸들러
@@ -200,6 +301,16 @@ function App() {
     refreshStats();
   }
 
+  async function handleExitMemorizationGame() {
+    setIsMemorizationGameMode(false);
+    setResumeMemorizationGame(false);
+    refreshMemSessionPreview();
+    refreshStats();
+    if (selectedPackId) {
+      await loadCards(selectedPackId);
+    }
+  }
+
   // [method] loadCardsForPacks : 여러 Pack의 카드들을 한번에 로드
   async function loadCardsForPacks(packIds) {
     const allCards = [];
@@ -211,12 +322,12 @@ function App() {
   }
 
   // [method::handler] handleCardAdd : Card 추가 핸들러
-  async function handleCardAdd(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, skipCreate = false) {
+  async function handleCardAdd(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, skipCreate = false, title = null, contentJson = null, cardSchemaVersion = 1) {
     try {
       // skipCreate가 true이면 카드 생성은 건너뛰고 목록만 갱신 (CardAddModal에서 이미 생성한 경우)
       let newCard;
       if (!skipCreate) {
-        newCard = await cardAPI.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, null);
+        newCard = await cardAPI.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, null, title, contentJson, cardSchemaVersion);
 
         // 이미지가 선택되어 있으면 업로드
         if (imagePath && newCard?.id) {
@@ -226,7 +337,7 @@ function App() {
               const uploadedImagePath = uploadResult.imagePath;
               // 카드 업데이트로 이미지 경로 저장
               await cardAPI.update(newCard.id, newCard.front, newCard.back, newCard.card_type,
-                newCard.word, newCard.pronounce, newCard.mean, newCard.example, newCard.example_mean, uploadedImagePath);
+                newCard.word, newCard.pronounce, newCard.mean, newCard.example, newCard.example_mean, uploadedImagePath, newCard.title, newCard.content_json, newCard.card_schema_version || 1);
             }
           } catch (error) {
             console.error('이미지 업로드 실패:', error);
@@ -247,9 +358,9 @@ function App() {
   }
 
   // [method::handler] handleCardUpdate : Card 수정 핸들러
-  async function handleCardUpdate(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) {
+  async function handleCardUpdate(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) {
     try {
-      await cardAPI.update(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath);
+      await cardAPI.update(cardId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, title, contentJson, cardSchemaVersion);
       // Card 수정 후 현재 Pack의 카드 목록 다시 로드
       if (selectedPackId) {
         await loadCards(selectedPackId);
@@ -449,17 +560,37 @@ function App() {
 
   return (
     <>
-      <Sidebar
-        decks={decks}
-        selectedDeckId={selectedDeckId}
-        onDeckSelect={handleDeckSelect}
-        onStartGame={handleStartGame}
-        onStoreClick={() => console.log('상점 메뉴 클릭')}
-        onLogoClick={handleGoToDashboard}
-        onDeckEdit={handleDeckEditClick}
-        onDeckAdd={handleDeckAddClick}
-        onFavoritesClick={handleFavoritesClick}
-      />
+      <button
+        className="side-toggle-btn left"
+        onClick={() => setIsLeftSidebarVisible((prev) => !prev)}
+        title={isLeftSidebarVisible ? '좌측 패널 숨기기' : '좌측 패널 보기'}
+      >
+        {isLeftSidebarVisible ? '◀' : '▶'}
+      </button>
+      <button
+        className="side-toggle-btn right"
+        onClick={() => setIsRightSidebarVisible((prev) => !prev)}
+        title={isRightSidebarVisible ? '우측 패널 숨기기' : '우측 패널 보기'}
+      >
+        {isRightSidebarVisible ? '▶' : '◀'}
+      </button>
+
+      {isLeftSidebarVisible && (
+        <Sidebar
+          decks={decks}
+          selectedDeckId={selectedDeckId}
+          onDeckSelect={handleDeckSelect}
+          onStartGame={handleStartGame}
+          onStartMemorizationGame={handleStartMemorizationGame}
+          onMemorizationViewClick={handleMemorizationViewClick}
+          onStoreClick={() => console.log('상점 메뉴 클릭')}
+          onLogoClick={handleGoToDashboard}
+          onDeckEdit={handleDeckEditClick}
+          onDeckAdd={handleDeckAddClick}
+          onFavoritesClick={handleFavoritesClick}
+          deckMemorizationStats={deckMemorizationStats}
+        />
+      )}
       {currentView === 'dashboard' ? (
         <Dashboard
           onStoreClick={() => console.log('상점 클릭')}
@@ -468,42 +599,62 @@ function App() {
           onThemeToggle={handleThemeToggle}
           decks={decks}
           isGameMode={isGameMode}
+          isMemorizationGameMode={isMemorizationGameMode}
           onExitGame={handleExitGame}
+          onExitMemorizationGame={handleExitMemorizationGame}
           onCardReviewed={refreshStats}
+          onMemorizationStatusChanged={refreshStats}
+          resumeMemorizationGame={resumeMemorizationGame}
+          onResumeMemorizationConsumed={handleResumeMemorizationConsumed}
+          onMemSessionPreviewRefresh={refreshMemSessionPreview}
+          memSessionPreview={memSessionPreview}
+          onResumeMemorization={handleResumeMemorizationGame}
         />
       ) : (
-        <MainContent
-          deck={selectedDeck}
-          packs={packs}
-          selectedPack={selectedPack}
-          cards={cards}
-          selectedDeckId={selectedDeckId}
-          onPackSelect={handlePackSelect}
-          onBackToPacks={handleBackToPacks}
-          onCardAdd={handleCardAdd}
-          onCardUpdate={handleCardUpdate}
-          onCardDelete={handleCardDelete}
-          onPackAdd={handlePackAdd}
-          onPackUpdate={handlePackUpdate}
-          onPackDelete={handlePackDelete}
-          onCSVConnect={handleCSVConnect}
-          onCSVDisconnect={handleCSVDisconnect}
-          onCSVRefresh={async () => {
-            // Pack 목록 새로고침
-            if (selectedDeckId) {
-              await loadDeckData(selectedDeckId);
-            }
-          }}
+        selectedDeckId === 'memorization-status' ? (
+          <MemorizationStatusView
+            refreshTrigger={statsRefreshTrigger}
+            memSessionPreview={memSessionPreview}
+            onResumeMemorization={handleResumeMemorizationGame}
+          />
+        ) : (
+          <MainContent
+            deck={selectedDeck}
+            packs={packs}
+            selectedPack={selectedPack}
+            cards={cards}
+            selectedDeckId={selectedDeckId}
+            onPackSelect={handlePackSelect}
+            onBackToPacks={handleBackToPacks}
+            onCardAdd={handleCardAdd}
+            onCardUpdate={handleCardUpdate}
+            onCardDelete={handleCardDelete}
+            onPackAdd={handlePackAdd}
+            onPackUpdate={handlePackUpdate}
+            onPackDelete={handlePackDelete}
+            onCSVConnect={handleCSVConnect}
+            onCSVDisconnect={handleCSVDisconnect}
+            onCSVRefresh={async () => {
+              // Pack 목록 새로고침
+              if (selectedDeckId) {
+                await loadDeckData(selectedDeckId);
+              }
+            }}
+            memSessionPreview={memSessionPreview}
+            onResumeMemorization={handleResumeMemorizationGame}
+          />
+        )
+      )}
+      {isRightSidebarVisible && (
+        <RightSidebar
+          decks={decks}
+          refreshTrigger={statsRefreshTrigger}
+          onQuickAddClick={() => setShowQuickAddModal(true)}
+          onLoginClick={() => setShowLoginModal(true)}
+          isLoggedIn={isLoggedIn}
+          userInfo={userInfo}
         />
       )}
-      <RightSidebar
-        decks={decks}
-        refreshTrigger={statsRefreshTrigger}
-        onQuickAddClick={() => setShowQuickAddModal(true)}
-        onLoginClick={() => setShowLoginModal(true)}
-        isLoggedIn={isLoggedIn}
-        userInfo={userInfo}
-      />
 
       {showQuickAddModal && (
         <QuickAddModal

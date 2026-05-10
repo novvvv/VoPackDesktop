@@ -167,6 +167,8 @@ function PackEditModal({ packId, pack, onClose, onSave, onDelete, onCSVConnect, 
             >
               <option value="basic">Basic</option>
               <option value="word">Word</option>
+              <option value="clozeRich">Cloze Rich</option>
+              <option value="multipleChoice">Multiple Choice (4)</option>
             </select>
           </div>
 

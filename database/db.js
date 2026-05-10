@@ -52,6 +52,7 @@ function initializeDatabase() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS cards (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      uuid TEXT,
       pack_id INTEGER NOT NULL,
       front TEXT NOT NULL,
       back TEXT,
@@ -67,10 +68,16 @@ function initializeDatabase() {
       last_reviewed_at DATETIME,
       next_review_at DATETIME,
       quality INTEGER,
+      memorization_status INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (pack_id) REFERENCES packs(id) ON DELETE CASCADE
     )
+  `);
+
+  // uuid 컬럼에 UNIQUE 인덱스 생성 (새 테이블인 경우)
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_cards_uuid ON cards(uuid)
   `);
 
   console.log('데이터베이스 초기화 완료');
@@ -231,6 +238,92 @@ function initializeDatabase() {
       console.error('마이그레이션 오류:', error);
     }
   }
+
+  // cards 테이블에 Cloze Rich 타입 필드 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN title TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  // cards 테이블에 암기 상태 필드 추가 (마이그레이션)
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN memorization_status INTEGER DEFAULT 0
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN content_json TEXT
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  try {
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN card_schema_version INTEGER DEFAULT 1
+    `);
+  } catch (error) {
+    if (!error.message.includes('duplicate column')) {
+      console.error('마이그레이션 오류:', error);
+    }
+  }
+
+  // cards 테이블에 uuid 컬럼 추가 (마이그레이션)
+  // SQLite는 기존 데이터가 있는 테이블에 UNIQUE 컬럼을 직접 추가할 수 없으므로
+  // 먼저 일반 컬럼으로 추가하고, 데이터를 채운 후 인덱스로 UNIQUE 제약 추가
+  try {
+    // 먼저 일반 TEXT 컬럼으로 추가
+    db.exec(`
+      ALTER TABLE cards ADD COLUMN uuid TEXT
+    `);
+    console.log('✅ uuid 컬럼 추가 완료');
+  } catch (error) {
+    if (error.message.includes('duplicate column')) {
+      console.log('✅ uuid 컬럼 이미 존재');
+    } else {
+      console.error('uuid 컬럼 추가 오류:', error);
+    }
+  }
+
+  // UUID가 없는 모든 카드에 UUID 생성
+  try {
+    const { randomUUID } = require('crypto');
+    const cardsWithoutUuid = db.prepare('SELECT id FROM cards WHERE uuid IS NULL OR uuid = \'\'').all();
+    const updateStmt = db.prepare('UPDATE cards SET uuid = ? WHERE id = ?');
+
+    for (const card of cardsWithoutUuid) {
+      const uuid = randomUUID();
+      updateStmt.run(uuid, card.id);
+    }
+
+    if (cardsWithoutUuid.length > 0) {
+      console.log(`✅ UUID가 없는 ${cardsWithoutUuid.length}개 카드에 UUID 생성 완료`);
+    }
+  } catch (error) {
+    console.error('UUID 생성 마이그레이션 오류:', error);
+  }
+
+  // UUID 컬럼에 UNIQUE 인덱스 추가 (중복 방지)
+  try {
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_cards_uuid ON cards(uuid)
+    `);
+  } catch (error) {
+    // 인덱스가 이미 존재하면 무시
+  }
 }
 
 // 앱 시작 시 데이터베이스 초기화
@@ -271,4 +364,3 @@ function migrateQualityTo2Step() {
 // migrateQualityTo2Step();
 
 module.exports = db;
-

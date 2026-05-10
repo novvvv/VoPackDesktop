@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { cardAPI, packAPI, systemAPI } from '../../api';
-import StudyCandleChart from '../charts/StudyCandleChart';
-import WeeklyAddedWordsChart from '../charts/WeeklyAddedWordsChart';
+import { parseDoc, extractHintFromDoc } from '../../utils/clozeRichContent';
+import RichDocInline from '../RichDocInline';
 
 // Deck/Pack 선택 화면 (계층 구조)
 function DeckPackSelector({ decks, onStart, onCancel }) {
@@ -28,6 +28,13 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
     const [dueCardCounts, setDueCardCounts] = useState({}); // { packId: count }
     const [loading, setLoading] = useState(false);
     const [totalDueCards, setTotalDueCards] = useState(0);
+    const [hideImages, setHideImages] = useState(() => {
+        try {
+            return localStorage.getItem('gameMode_hideImages') === '1';
+        } catch {
+            return false;
+        }
+    });
 
     // Note1. 기존에 선택된 팩 정보를 확인해 자동 토글 
     // 기존에 선택했던 팩이 있는 덱 리스트를 탐색해 데이터를 로드한다
@@ -150,7 +157,10 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
     const handleStart = () => {
         if (selectedPackIds.length > 0 && totalDueCards > 0) {
             localStorage.setItem('gameMode_lastSelectedPackIds', JSON.stringify(selectedPackIds));
-            onStart(selectedPackIds);
+            try {
+                localStorage.setItem('gameMode_hideImages', hideImages ? '1' : '0');
+            } catch { /* ignore */ }
+            onStart(selectedPackIds, { hideImages });
         }
     };
 
@@ -165,6 +175,14 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
                 <div className="game-mode-selector-count-big">
                     {totalDueCards > 0 ? totalDueCards : 0}
                 </div>
+                <label className="game-mode-text-only-toggle">
+                    <input
+                        type="checkbox"
+                        checked={hideImages}
+                        onChange={(e) => setHideImages(e.target.checked)}
+                    />
+                    <span>사진 없이 (글·문제·힌트만)</span>
+                </label>
                 <button
                     className="game-mode-start-btn"
                     onClick={handleStart}
@@ -247,7 +265,7 @@ function DeckPackSelector({ decks, onStart, onCancel }) {
 }
 
 // 게임 화면 (대시보드에 직접 표시)
-function GameScreen({ cards, onExit, onCardReviewed, decks }) {
+function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [showPronounce, setShowPronounce] = useState(false);
     const [showMean, setShowMean] = useState(false);
@@ -258,6 +276,121 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
     const [isReviewing, setIsReviewing] = useState(false);
     const [currentImagePath, setCurrentImagePath] = useState(null);
     const [isFavorite, setIsFavorite] = useState(false);
+    const [revealedClozeIds, setRevealedClozeIds] = useState([]);
+    const [showExitSummary, setShowExitSummary] = useState(false);
+    const [selectedMcqIndex, setSelectedMcqIndex] = useState(null);
+    const [showMcqHint, setShowMcqHint] = useState(false);
+    const [showClozeHint, setShowClozeHint] = useState(false);
+
+    const resolveImageSrc = (absolutePath) => {
+        if (!absolutePath) return null;
+        if (absolutePath.startsWith('file://')) return encodeURI(absolutePath);
+        return encodeURI(`file://${absolutePath}`);
+    };
+
+    const resetGameState = () => {
+        setCurrentIndex(0);
+        setShowPronounce(false);
+        setShowMean(false);
+        setShowBack(false);
+        setCompleted(false);
+        setCorrectCount(0);
+        setWrongCount(0);
+        setCurrentImagePath(null);
+        setIsFavorite(false);
+        setRevealedClozeIds([]);
+        setSelectedMcqIndex(null);
+        setShowMcqHint(false);
+        setShowClozeHint(false);
+        setShowExitSummary(false);
+    };
+
+    const handleExitNow = () => {
+        resetGameState();
+        setTimeout(() => {
+            onExit();
+        }, 50);
+    };
+
+    const renderClozeRich = () => {
+        const doc = parseDoc(currentCard?.content_json);
+        const blocks = doc.blocks || [];
+        const hintDoc = extractHintFromDoc(currentCard?.content_json);
+        return (
+            <div className="game-mode-card-text game-mode-cloze-text">
+                <div style={{ fontWeight: 700, marginBottom: '10px' }}>{currentCard?.title || currentCard?.front}</div>
+                {blocks.map((block, blockIndex) => (
+                    <p key={`block-${blockIndex}`} className="game-mode-cloze-line">
+                        {(block.segments || []).map((seg, segIndex) => {
+                            const marks = Array.isArray(seg.marks) ? seg.marks : [];
+                            const isCloze = marks.includes('cloze');
+                            const isBold = marks.includes('bold');
+                            const isHighlight = marks.includes('highlight');
+                            const isCode = marks.includes('code');
+                            const clozeId = seg.clozeId || `cloze-${blockIndex}-${segIndex}`;
+                            const isRevealed = revealedClozeIds.includes(clozeId);
+                            const style = {
+                                fontWeight: isBold ? 700 : 400,
+                                backgroundColor: isHighlight
+                                    ? '#fff59d'
+                                    : isCode
+                                        ? 'rgba(0,0,0,0.07)'
+                                        : 'transparent',
+                                padding: isCloze ? '2px 6px' : isCode ? '1px 6px' : 0,
+                                borderRadius: isCloze ? '4px' : isCode ? '4px' : 0,
+                                border: isCloze ? '1px dashed var(--border-light)' : 'none',
+                                cursor: isCloze ? 'pointer' : 'inherit',
+                                fontFamily: isCode
+                                    ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace'
+                                    : 'inherit',
+                                fontSize: isCode ? '0.92em' : 'inherit',
+                                color: isCode ? '#a4361e' : 'inherit',
+                            };
+
+                            if (isCloze) {
+                                return (
+                                    <span
+                                        key={`${blockIndex}-${segIndex}`}
+                                        style={style}
+                                        onClick={() => {
+                                            if (!isRevealed) {
+                                                setRevealedClozeIds((prev) => [...prev, clozeId]);
+                                            }
+                                        }}
+                                        title={isRevealed ? '정답 공개됨' : '클릭하면 정답 공개'}
+                                    >
+                                        {isRevealed ? (seg.answer || seg.text) : '_____'}
+                                    </span>
+                                );
+                            }
+
+                            return (
+                                <span key={`${blockIndex}-${segIndex}`} style={style}>
+                                    {seg.text}
+                                </span>
+                            );
+                        })}
+                    </p>
+                ))}
+                {hintDoc && (
+                    <div className="game-mode-mcq-hint-wrap">
+                        <button
+                            type="button"
+                            className="game-mode-hint-btn game-mode-mcq-hint-btn"
+                            onClick={() => setShowClozeHint((prev) => !prev)}
+                        >
+                            {showClozeHint ? '힌트 숨기기' : '힌트 보기'}
+                        </button>
+                        {showClozeHint && (
+                            <div className="game-mode-mcq-hint-note">
+                                <RichDocInline doc={hintDoc} />
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
 
     if (cards.length === 0) {
         return (
@@ -298,44 +431,13 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
                         </div>
                     </div>
 
-                    {/* 추가된 통계 차트 */}
-                    <div style={{ display: 'flex', gap: '24px', margin: '32px 0', width: '100%', height: '300px' }}>
-                        <div style={{ flex: 2 }}>
-                            <StudyCandleChart decks={decks} />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                            <WeeklyAddedWordsChart />
-                        </div>
-                    </div>
-
                     <div className="game-mode-complete-actions">
                         <button className="game-mode-restart-btn" onClick={() => {
-                            setCurrentIndex(0);
-                            setShowPronounce(false);
-                            setShowMean(false);
-                            setShowBack(false);
-                            setCompleted(false);
-                            setCorrectCount(0);
-                            setWrongCount(0);
-                            setCurrentImagePath(null);
+                            resetGameState();
                         }}>
                             다시 하기
                         </button>
-                        <button className="game-mode-exit-btn" onClick={() => {
-                            // 상태 초기화 후 종료
-                            setCurrentIndex(0);
-                            setShowPronounce(false);
-                            setShowMean(false);
-                            setShowBack(false);
-                            setCompleted(false);
-                            setCorrectCount(0);
-                            setWrongCount(0);
-                            setCurrentImagePath(null);
-                            // 약간의 딜레이 후 종료 (상태 초기화 완료 대기)
-                            setTimeout(() => {
-                                onExit();
-                            }, 50);
-                        }}>
+                        <button className="game-mode-exit-btn" onClick={handleExitNow}>
                             종료
                         </button>
                     </div>
@@ -350,14 +452,40 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
     const isWordType = currentCard?.card_type === 'word';
     const hasPronounce = currentCard?.pronounce && currentCard.pronounce.trim();
     const hasMean = currentCard?.mean && currentCard.mean.trim();
+    const answeredCount = correctCount + wrongCount;
+    const parseMultipleChoice = (card) => {
+        if (!card || card.card_type !== 'multipleChoice') return null;
+        try {
+            const parsed = card.content_json ? JSON.parse(card.content_json) : null;
+            if (!parsed || !Array.isArray(parsed.choices) || parsed.choices.length !== 4) return null;
+            return {
+                question: parsed.question || card.front || '',
+                questionDoc: parsed.questionDoc,
+                choices: parsed.choices.map((choice) => String(choice ?? '')),
+                correctIndex: Number.isInteger(parsed.correctIndex) ? parsed.correctIndex : -1,
+                hint: parsed.hint || card.back || card.mean || '',
+                hintDoc: parsed.hintDoc
+            };
+        } catch {
+            return null;
+        }
+    };
+    const mcqData = parseMultipleChoice(currentCard);
+
+    const remainingCount = Math.max(cards.length - answeredCount, 0);
+    const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
 
     // 현재 카드의 이미지 경로 로드
     useEffect(() => {
+        if (hideImages) {
+            setCurrentImagePath(null);
+            return;
+        }
         if (currentCard?.image_path) {
             systemAPI.getImageAbsolutePath(currentCard.image_path)
                 .then(result => {
                     if (result.success && result.path) {
-                        setCurrentImagePath(`file://${result.path}`);
+                        setCurrentImagePath(resolveImageSrc(result.path));
                     } else {
                         setCurrentImagePath(null);
                     }
@@ -368,7 +496,7 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
         } else {
             setCurrentImagePath(null);
         }
-    }, [currentCard]);
+    }, [currentCard, hideImages]);
 
     // 현재 카드의 즐겨찾기 상태 로드
     useEffect(() => {
@@ -408,6 +536,10 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
                 setShowMean(false);
                 setShowBack(false);
                 setIsFavorite(false); // 다음 카드로 이동 시 즐겨찾기 상태 초기화
+                setRevealedClozeIds([]);
+                setSelectedMcqIndex(null);
+                setShowMcqHint(false);
+                setShowClozeHint(false);
             }
         } catch (error) {
             console.error('카드 복습 처리 실패:', error);
@@ -429,7 +561,7 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
 
             {/* 상단 헤더 */}
             <div className="game-mode-screen-header">
-                <button className="game-mode-exit-btn-small" onClick={onExit}>✕</button>
+                <button className="game-mode-exit-btn-small" onClick={() => setShowExitSummary(true)}>✕</button>
                 <div className="game-mode-progress-info">
                     {currentIndex + 1} / {cards.length}
                 </div>
@@ -444,18 +576,19 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
 
             {/* 중앙 콘텐츠 영역 */}
             <div className="game-mode-main-area">
+                <div className={`game-mode-content-wrap ${(!hideImages && currentImagePath) ? 'has-image' : ''}`}>
+                    {!hideImages && currentImagePath && (
+                        <div className="game-mode-image-side">
+                            <img
+                                src={currentImagePath}
+                                alt="카드 이미지"
+                                className="game-mode-card-image"
+                            />
+                        </div>
+                    )}
+                    <div className="game-mode-content-side">
                 {isWordType ? (
                     <>
-                        {/* 이미지 표시 */}
-                        {currentImagePath && (
-                            <div className="game-mode-image-container">
-                                <img
-                                    src={currentImagePath}
-                                    alt="카드 이미지"
-                                    className="game-mode-card-image"
-                                />
-                            </div>
-                        )}
                         <div className="game-mode-word">{currentCard.word || currentCard.front}</div>
                         {currentCard.example && (
                             <div className="game-mode-example">{currentCard.example}</div>
@@ -491,18 +624,67 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
                             </button>
                         </div>
                     </>
-                ) : (
+                ) : currentCard?.card_type === 'clozeRich' ? (
                     <>
-                        {/* 이미지 표시 */}
-                        {currentImagePath && (
-                            <div className="game-mode-image-container">
-                                <img
-                                    src={currentImagePath}
-                                    alt="카드 이미지"
-                                    className="game-mode-card-image"
-                                />
+                        {renderClozeRich()}
+                    </>
+                ) : currentCard?.card_type === 'multipleChoice' ? (
+                    <>
+                        <div className="game-mode-card-text game-mode-mcq-question">
+                            <RichDocInline
+                                doc={mcqData?.questionDoc}
+                                plainFallback={mcqData?.question || currentCard.front}
+                            />
+                        </div>
+                        <div className="game-mode-mcq-options">
+                            {(mcqData?.choices || ['', '', '', '']).map((choice, idx) => {
+                                const isSelected = selectedMcqIndex === idx;
+                                const isCorrect = mcqData?.correctIndex === idx;
+                                const showResult = selectedMcqIndex !== null;
+                                const className = [
+                                    'game-mode-mcq-option',
+                                    isSelected ? 'selected' : '',
+                                    showResult && isCorrect ? 'correct' : '',
+                                    showResult && isSelected && !isCorrect ? 'wrong' : ''
+                                ].filter(Boolean).join(' ');
+                                return (
+                                    <button
+                                        key={`mcq-${idx}`}
+                                        className={className}
+                                        onClick={() => setSelectedMcqIndex(idx)}
+                                        disabled={isReviewing || selectedMcqIndex !== null}
+                                    >
+                                        <span className="game-mode-mcq-number">{idx + 1}.</span> {choice}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {selectedMcqIndex !== null && (
+                            <div className="game-mode-mcq-result">
+                                {selectedMcqIndex === mcqData?.correctIndex
+                                    ? `정답입니다 · ${Number(mcqData?.correctIndex) + 1}번`
+                                    : `오답입니다 · 정답은 ${Number(mcqData?.correctIndex) + 1}번`}
                             </div>
                         )}
+                        {mcqData?.hint && (
+                            <div className="game-mode-mcq-hint-wrap">
+                                <button
+                                    type="button"
+                                    className="game-mode-hint-btn game-mode-mcq-hint-btn"
+                                    onClick={() => setShowMcqHint((prev) => !prev)}
+                                >
+                                    {showMcqHint ? '힌트 숨기기' : '힌트 보기'}
+                                </button>
+                                {showMcqHint && (
+                                    <div className="game-mode-mcq-hint-note">
+                                      <RichDocInline doc={mcqData?.hintDoc} plainFallback={mcqData.hint} />
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </>
+                ) : (
+                    <>
                         <div className="game-mode-card-text">
                             {showBack ? currentCard.back : currentCard.front}
                         </div>
@@ -514,25 +696,50 @@ function GameScreen({ cards, onExit, onCardReviewed, decks }) {
                         </button>
                     </>
                 )}
+                    </div>
+                </div>
             </div>
 
             {/* 하단 고정 버튼 */}
             <div className="game-mode-bottom-btns">
                 <button
                     className="game-mode-answer-btn wrong"
-                    onClick={() => handleQualitySelect(0)}
-                    disabled={isReviewing}
+                    onClick={() => handleQualitySelect(
+                        currentCard?.card_type === 'multipleChoice'
+                            ? ((selectedMcqIndex !== null && selectedMcqIndex === mcqData?.correctIndex) ? 1 : 0)
+                            : 0
+                    )}
+                    disabled={isReviewing || (currentCard?.card_type === 'multipleChoice' && selectedMcqIndex === null)}
                 >
-                    모름
+                    {currentCard?.card_type === 'multipleChoice' ? '제출' : '모름'}
                 </button>
                 <button
                     className="game-mode-answer-btn correct"
                     onClick={() => handleQualitySelect(1)}
-                    disabled={isReviewing}
+                    disabled={isReviewing || currentCard?.card_type === 'multipleChoice'}
                 >
                     알고있음
                 </button>
             </div>
+
+            {showExitSummary && (
+                <div className="game-mode-exit-overlay">
+                    <div className="game-mode-exit-modal">
+                        <h3>현재 학습 통계</h3>
+                        <div className="game-mode-exit-stats">
+                            <div className="game-mode-exit-stat"><span>진행</span><strong>{currentIndex + 1} / {cards.length}</strong></div>
+                            <div className="game-mode-exit-stat"><span>정답</span><strong>{correctCount}</strong></div>
+                            <div className="game-mode-exit-stat"><span>오답</span><strong>{wrongCount}</strong></div>
+                            <div className="game-mode-exit-stat"><span>정답률</span><strong>{accuracy}%</strong></div>
+                            <div className="game-mode-exit-stat"><span>남은 카드</span><strong>{remainingCount}</strong></div>
+                        </div>
+                        <div className="game-mode-exit-actions">
+                            <button className="game-mode-hint-btn" onClick={() => setShowExitSummary(false)}>계속 학습</button>
+                            <button className="game-mode-exit-confirm-btn" onClick={handleExitNow}>종료</button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
@@ -544,6 +751,7 @@ function GameMode({ decks, onExit, onCardReviewed }) {
     const [gamePhase, setGamePhase] = useState('select');
     const [gameCards, setGameCards] = useState([]);
     const [loading, setLoading] = useState(false);
+    const [sessionHideImages, setSessionHideImages] = useState(false);
 
     // 게임 종료 핸들러 (상태 초기화 포함)
     const handleExit = () => {
@@ -551,15 +759,18 @@ function GameMode({ decks, onExit, onCardReviewed }) {
         setGamePhase('select');
         setGameCards([]);
         setLoading(false);
+        setSessionHideImages(false);
         // 부모 컴포넌트의 onExit 호출
         onExit();
     };
 
-    const handlePackSelect = async (selectedPackIds) => {
+    const handlePackSelect = async (selectedPackIds, options = {}) => {
+        const { hideImages: hideImg = false } = options;
 
         // 선택 정보를 localStorage에 저장
         localStorage.setItem('gameMode_lastSelectedPackIds', JSON.stringify(selectedPackIds));
 
+        setSessionHideImages(!!hideImg);
         setLoading(true);
 
         try {
@@ -611,7 +822,7 @@ function GameMode({ decks, onExit, onCardReviewed }) {
             cards={gameCards}
             onExit={handleExit}
             onCardReviewed={onCardReviewed}
-            decks={decks}
+            hideImages={sessionHideImages}
         />
     );
 }

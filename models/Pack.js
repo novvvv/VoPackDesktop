@@ -62,6 +62,11 @@ class Pack {
   static delete(id) {
     return db.prepare('DELETE FROM packs WHERE id = ?').run(id);
   }
+
+  // 모든 팩 조회 (CSV watcher 복원용)
+  static getAll() {
+    return db.prepare('SELECT * FROM packs').all();
+  }
 }
 
 module.exports = Pack;

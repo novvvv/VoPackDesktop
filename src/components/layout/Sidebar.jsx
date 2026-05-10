@@ -1,6 +1,6 @@
 import React from 'react';
 
-function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick, onDeckEdit, onDeckAdd, onFavoritesClick }) {
+function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onStartMemorizationGame, onMemorizationViewClick, onLogoClick, onDeckEdit, onDeckAdd, onFavoritesClick, deckMemorizationStats = {} }) {
 
   const handleEditClick = (e, deckId) => {
     e.stopPropagation();
@@ -37,7 +37,12 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick
             className={`file-item ${selectedDeckId === deck.id ? 'active' : ''}`}
             onClick={() => onDeckSelect(deck.id)}
           >
-            <span className="deck-name">{deck.name}</span>
+            <div className="deck-name-block">
+              <span className="deck-name">{deck.name}</span>
+              <span className="deck-mem-rate">
+                암기율 {deckMemorizationStats[deck.id]?.rate ?? 0}% · {deckMemorizationStats[deck.id]?.memorized ?? 0}/{deckMemorizationStats[deck.id]?.total ?? 0}
+              </span>
+            </div>
             <div className="deck-actions">
               <span
                 className="deck-menu-icon"
@@ -66,6 +71,30 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onLogoClick
           }}
         >
           <span className="game-mode-text">게임모드</span>
+        </div>
+        <div
+          className="file-item game-mode-item"
+          onClick={() => {
+            if (decks && decks.length > 0) {
+              if (onStartMemorizationGame) {
+                onStartMemorizationGame();
+              }
+            } else {
+              alert('게임할 덱이 없습니다. 먼저 덱을 추가해주세요.');
+            }
+          }}
+        >
+          <span className="game-mode-text">암기 게임모드</span>
+        </div>
+        <div
+          className={`file-item ${selectedDeckId === 'memorization-status' ? 'active' : ''}`}
+          onClick={() => {
+            if (onMemorizationViewClick) {
+              onMemorizationViewClick();
+            }
+          }}
+        >
+          <span className="deck-name">암기 상태 보기</span>
         </div>
       </div>
 

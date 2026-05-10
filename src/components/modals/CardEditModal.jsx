@@ -1,5 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { packAPI, systemAPI, cardAPI } from '../../api';
+import {
+  createDocFromText,
+  parseDoc,
+  plainTextFromDoc,
+  stringifyDoc,
+  applyMarkToSelection,
+  applyClozeToSelection,
+  applyPlainTextEdit,
+  mcqRichFieldToDoc,
+  attachHintToDoc,
+  extractHintFromDoc
+} from '../../utils/clozeRichContent';
+import McqRichField from './McqRichField';
 
 function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   const [packType, setPackType] = useState('basic');
@@ -10,6 +23,15 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   const [mean, setMean] = useState(card?.mean || '');
   const [example, setExample] = useState(card?.example || '');
   const [exampleMean, setExampleMean] = useState(card?.example_mean || '');
+  const [title, setTitle] = useState(card?.title || '');
+  const [clozeBody, setClozeBody] = useState('');
+  const [clozeDoc, setClozeDoc] = useState(createDocFromText(''));
+  const [clozeHintBody, setClozeHintBody] = useState('');
+  const [clozeHintDoc, setClozeHintDoc] = useState(createDocFromText(''));
+  const [mcQuestionDoc, setMcQuestionDoc] = useState(() => createDocFromText(''));
+  const [mcChoices, setMcChoices] = useState(['', '', '', '']);
+  const [mcCorrectIndex, setMcCorrectIndex] = useState(0);
+  const [mcHintDoc, setMcHintDoc] = useState(() => createDocFromText(''));
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -41,6 +63,34 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
       setMean(card.mean || '');
       setExample(card.example || '');
       setExampleMean(card.example_mean || '');
+      setTitle(card.title || card.front || '');
+      const parsed = parseDoc(card.content_json);
+      const hintDocFromCard = extractHintFromDoc(card.content_json);
+      const cleanedBody = { ...parsed };
+      delete cleanedBody.hint;
+      setClozeDoc(cleanedBody);
+      setClozeBody(plainTextFromDoc(cleanedBody));
+      setClozeHintDoc(hintDocFromCard || createDocFromText(''));
+      setClozeHintBody(hintDocFromCard ? plainTextFromDoc(hintDocFromCard) : '');
+      try {
+        const mc = card?.content_json ? JSON.parse(card.content_json) : null;
+        if (mc && Array.isArray(mc.choices) && mc.choices.length === 4) {
+          const qPlain = mc.question || card.front || '';
+          setMcQuestionDoc(mcqRichFieldToDoc(mc.questionDoc, qPlain));
+          setMcChoices(mc.choices.map((c) => String(c ?? '')));
+          setMcCorrectIndex(
+            Number.isInteger(mc.correctIndex) && mc.correctIndex >= 0 && mc.correctIndex < 4
+              ? mc.correctIndex
+              : 0
+          );
+          setMcHintDoc(mcqRichFieldToDoc(mc.hintDoc, mc.hint || ''));
+        }
+      } catch {
+        setMcQuestionDoc(createDocFromText(card.front || ''));
+        setMcChoices(['', '', '', '']);
+        setMcCorrectIndex(0);
+        setMcHintDoc(createDocFromText(''));
+      }
       setCurrentImagePath(card.image_path || null);
       // 기존 이미지가 있으면 미리보기 설정
       if (card.image_path) {
@@ -57,13 +107,31 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (packType === 'word') {
+    if (packType === 'clozeRich') {
+      if (!title.trim()) {
+        alert('카드 이름을 입력해주세요.');
+        return;
+      }
+      if (!clozeBody.trim()) {
+        alert('본문을 입력해주세요.');
+        return;
+      }
+    } else if (packType === 'word') {
       if (!word.trim()) {
         alert('단어를 입력해주세요.');
         return;
       }
       if (!mean.trim()) {
         alert('의미를 입력해주세요.');
+        return;
+      }
+    } else if (packType === 'multipleChoice') {
+      if (!plainTextFromDoc(mcQuestionDoc).trim()) {
+        alert('문제를 입력해주세요.');
+        return;
+      }
+      if (mcChoices.some((choice) => !choice.trim())) {
+        alert('선택지 4개를 모두 입력해주세요.');
         return;
       }
     } else {
@@ -103,14 +171,36 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
           exampleMean.trim() || null,
           imagePath
         );
+      } else if (packType === 'multipleChoice') {
+        await onSave(
+          cardId,
+          plainTextFromDoc(mcQuestionDoc).trim(),
+          null,
+          'multipleChoice',
+          null, null, null, null, null,
+          imagePath,
+          plainTextFromDoc(mcQuestionDoc).trim(),
+          JSON.stringify({
+            question: plainTextFromDoc(mcQuestionDoc).trim(),
+            questionDoc: JSON.parse(stringifyDoc(mcQuestionDoc)),
+            choices: mcChoices.map((c) => c.trim()),
+            correctIndex: mcCorrectIndex,
+            hint: plainTextFromDoc(mcHintDoc).trim(),
+            hintDoc: JSON.parse(stringifyDoc(mcHintDoc))
+          }),
+          1
+        );
       } else {
         await onSave(
           cardId,
-          front.trim(),
-          back.trim(),
-          'basic',
+          packType === 'clozeRich' ? title.trim() : front.trim(),
+          packType === 'clozeRich' ? null : back.trim(),
+          packType === 'clozeRich' ? 'clozeRich' : 'basic',
           null, null, null, null, null,
-          imagePath
+          imagePath,
+          packType === 'clozeRich' ? title.trim() : null,
+          packType === 'clozeRich' ? stringifyDoc(attachHintToDoc(clozeDoc, clozeHintDoc)) : null,
+          1
         );
       }
       onClose();
@@ -163,6 +253,28 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
     setCurrentImagePath(null);
   };
 
+  const withSelection = (transformer) => {
+    const textarea = document.getElementById('card-cloze-body-edit');
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const doc = transformer(clozeDoc, start, end);
+    const nextText = plainTextFromDoc(doc);
+    setClozeDoc(doc);
+    setClozeBody(nextText);
+  };
+
+  const withHintSelection = (transformer) => {
+    const textarea = document.getElementById('card-cloze-hint-edit');
+    if (!textarea) return;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const doc = transformer(clozeHintDoc, start, end);
+    const nextText = plainTextFromDoc(doc);
+    setClozeHintDoc(doc);
+    setClozeHintBody(nextText);
+  };
+
   if (loading) {
     return (
       <div className="modal-overlay">
@@ -180,7 +292,89 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
         </div>
 
         <form onSubmit={handleSubmit} className="modal-form">
-          {packType === 'word' ? (
+          {packType === 'clozeRich' ? (
+            <>
+              <div className="modal-field">
+                <label htmlFor="card-title-edit">카드 이름 *</label>
+                <input
+                  id="card-title-edit"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="카드 이름을 입력하세요"
+                  required
+                />
+              </div>
+              <div className="modal-field">
+                <label>본문 편집</label>
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => withSelection((text, s, e) => applyMarkToSelection(text, s, e, 'bold'))}>굵게</button>
+                  <button type="button" onClick={() => withSelection((text, s, e) => applyMarkToSelection(text, s, e, 'highlight'))}>형광펜</button>
+                  <button type="button" onClick={() => withSelection((text, s, e) => applyMarkToSelection(text, s, e, 'code'))}>{'</>'}</button>
+                  <button type="button" onClick={() => withSelection(applyClozeToSelection)}>빈칸 생성</button>
+                </div>
+                <textarea
+                  id="card-cloze-body-edit"
+                  value={clozeBody}
+                  onChange={(e) => {
+                    setClozeBody(e.target.value);
+                    setClozeDoc(applyPlainTextEdit(clozeDoc, e.target.value));
+                  }}
+                  placeholder="본문을 입력하고 드래그 후 툴바 버튼을 눌러 스타일/빈칸을 지정하세요."
+                  rows={8}
+                  required
+                />
+                <div style={{ marginTop: '8px', padding: '8px', border: '1px solid var(--border-light)', borderRadius: '6px' }}>
+                  {(parseDoc(clozeDoc).blocks || []).map((block, blockIndex) => (
+                    <p key={`preview-edit-${blockIndex}`} style={{ margin: '0 0 6px 0', lineHeight: 1.5 }}>
+                      {(block.segments || []).map((seg, segIndex) => {
+                        const marks = Array.isArray(seg.marks) ? seg.marks : [];
+                        const isBold = marks.includes('bold');
+                        const isHighlight = marks.includes('highlight');
+                        const isCloze = marks.includes('cloze');
+                        const isCode = marks.includes('code');
+                        return (
+                          <span
+                            key={`seg-edit-${blockIndex}-${segIndex}`}
+                            style={{
+                              fontWeight: isBold ? 700 : 400,
+                              backgroundColor: isHighlight ? '#fff59d' : isCode ? 'rgba(0,0,0,0.06)' : 'transparent',
+                              borderBottom: isCloze ? '1px dashed #999' : 'none',
+                              padding: isCode ? '1px 5px' : isCloze ? '0 2px' : 0,
+                              borderRadius: isCode ? '4px' : 0,
+                              fontFamily: isCode ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace' : 'inherit',
+                              fontSize: isCode ? '0.92em' : 'inherit',
+                              color: isCode ? '#a4361e' : 'inherit',
+                            }}
+                          >
+                            {isCloze ? `[빈칸:${seg.answer || seg.text}]` : seg.text}
+                          </span>
+                        );
+                      })}
+                    </p>
+                  ))}
+                </div>
+              </div>
+              <div className="modal-field">
+                <label>힌트 (선택)</label>
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => withHintSelection((text, s, e) => applyMarkToSelection(text, s, e, 'bold'))}>굵게</button>
+                  <button type="button" onClick={() => withHintSelection((text, s, e) => applyMarkToSelection(text, s, e, 'highlight'))}>형광펜</button>
+                  <button type="button" onClick={() => withHintSelection((text, s, e) => applyMarkToSelection(text, s, e, 'code'))}>{'</>'}</button>
+                </div>
+                <textarea
+                  id="card-cloze-hint-edit"
+                  value={clozeHintBody}
+                  onChange={(e) => {
+                    setClozeHintBody(e.target.value);
+                    setClozeHintDoc(applyPlainTextEdit(clozeHintDoc, e.target.value));
+                  }}
+                  placeholder="힌트를 입력하세요 (학습 화면에서 클릭 시 표시)"
+                  rows={2}
+                />
+              </div>
+            </>
+          ) : packType === 'word' ? (
             <>
               <div className="modal-field">
                 <label htmlFor="card-word-edit">단어 (Word) *</label>
@@ -239,6 +433,58 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
                 />
               </div>
             </>
+          ) : packType === 'multipleChoice' ? (
+            <>
+              <McqRichField
+                textareaId="mc-question-edit"
+                label="문제 *"
+                placeholder="문제를 입력하세요"
+                rows={3}
+                required
+                doc={mcQuestionDoc}
+                setDoc={setMcQuestionDoc}
+              />
+              {mcChoices.map((choice, idx) => (
+                <div className="modal-field" key={`mc-choice-edit-${idx}`}>
+                  <label htmlFor={`mc-choice-edit-${idx}`}>선택지 {idx + 1} *</label>
+                  <input
+                    id={`mc-choice-edit-${idx}`}
+                    type="text"
+                    value={choice}
+                    onChange={(e) => {
+                      const next = [...mcChoices];
+                      next[idx] = e.target.value;
+                      setMcChoices(next);
+                    }}
+                    placeholder={`선택지 ${idx + 1}`}
+                    required
+                  />
+                </div>
+              ))}
+              <div className="modal-field">
+                <label htmlFor="mc-correct-edit">정답 *</label>
+                <select
+                  id="mc-correct-edit"
+                  value={mcCorrectIndex}
+                  onChange={(e) => setMcCorrectIndex(Number(e.target.value))}
+                >
+                  <option value={0}>선택지 1</option>
+                  <option value={1}>선택지 2</option>
+                  <option value={2}>선택지 3</option>
+                  <option value={3}>선택지 4</option>
+                </select>
+              </div>
+              <McqRichField
+                textareaId="mc-hint-edit"
+                label="힌트 (선택)"
+                placeholder="힌트 메모를 입력하세요"
+                rows={2}
+                required={false}
+                doc={mcHintDoc}
+                setDoc={setMcHintDoc}
+                helpText=""
+              />
+            </>
           ) : (
             <>
               <div className="modal-field">
@@ -276,8 +522,8 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
                     src={imagePreview} 
                     alt="미리보기" 
                     style={{ 
-                      maxWidth: '100%', 
-                      maxHeight: '200px', 
+                      maxWidth: '100%',
+                      maxHeight: '400px',
                       borderRadius: '8px',
                       border: '1px solid var(--border-light)'
                     }} 
@@ -347,7 +593,17 @@ function CardEditModal({ cardId, card, onClose, onSave, onDelete }) {
               <button
                 type="submit"
                 className="modal-save-btn"
-                disabled={isSaving || (packType === 'word' ? (!word.trim() || !mean.trim()) : !front.trim()) || isDeleting}
+                disabled={
+                  isSaving || (
+                    packType === 'word'
+                      ? (!word.trim() || !mean.trim())
+                      : packType === 'clozeRich'
+                        ? (!title.trim() || !clozeBody.trim())
+                        : packType === 'multipleChoice'
+                          ? (!plainTextFromDoc(mcQuestionDoc).trim() || mcChoices.some((choice) => !choice.trim()))
+                          : !front.trim()
+                  ) || isDeleting
+                }
               >
                 {isSaving ? '저장 중...' : '저장'}
               </button>

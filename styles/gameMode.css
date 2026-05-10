@@ -64,6 +64,37 @@
     padding: 0 0 32px;
 }
 
+.game-mode-text-only-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    user-select: none;
+}
+
+.game-mode-text-only-toggle input {
+    accent-color: var(--text-primary);
+    cursor: pointer;
+}
+
+.mem-mode-text-only-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    margin: 8px 0 12px;
+}
+
+.mem-mode-text-only-toggle input {
+    accent-color: var(--text-primary);
+    cursor: pointer;
+}
+
 /* Deck 리스트 */
 .game-mode-deck-list {
     display: flex;
@@ -340,9 +371,40 @@
     padding-bottom: 80px;
 }
 
+.game-mode-content-wrap {
+    width: 100%;
+    max-width: 1840px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+}
+
+.game-mode-content-wrap.has-image {
+    justify-content: flex-start;
+}
+
+.game-mode-image-side {
+    flex: 0 0 640px;
+    max-width: 640px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game-mode-content-side {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 1120px;
+}
+
 /* 이미지 컨테이너 */
 .game-mode-image-container {
-    margin-bottom: 24px;
+    margin-bottom: 20px;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -350,24 +412,124 @@
 
 .game-mode-card-image {
     max-width: 100%;
-    max-height: 300px;
-    border-radius: 12px;
+    max-height: 640px;
+    border-radius: 2px;
     object-fit: contain;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border-light);
+}
+
+.game-mode-mcq-question {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 0 16px;
+    font-size: clamp(17px, 1.9vw, 22px);
+    line-height: 1.35;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    color: var(--text-title);
+    text-wrap: balance;
+}
+
+.game-mode-mcq-options {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.game-mode-mcq-option {
+    text-align: left;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 12%, var(--border-light));
+    background: transparent;
+    color: var(--text-primary);
+    border-radius: 4px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1.45;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.game-mode-mcq-option:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--text-primary) 35%, var(--border-light));
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+.game-mode-mcq-option.selected {
+    border-color: var(--text-title);
+    background: transparent;
+    box-shadow: inset 3px 0 0 0 var(--text-title);
+}
+
+.game-mode-mcq-option.correct {
+    border-color: color-mix(in srgb, #166534 55%, var(--border-light));
+    box-shadow: inset 3px 0 0 0 #166534;
+}
+
+.game-mode-mcq-option.wrong {
+    border-color: color-mix(in srgb, #b91c1c 45%, var(--border-light));
+    box-shadow: inset 3px 0 0 0 #b91c1c;
+}
+
+.game-mode-mcq-option:disabled {
+    cursor: default;
+}
+
+.game-mode-mcq-number {
+    display: inline-block;
+    min-width: 20px;
+    color: var(--text-muted);
 }
 
 .game-mode-word {
-    font-size: 28px;
-    font-weight: 500;
+    font-size: clamp(22px, 2.4vw, 30px);
+    font-weight: 650;
     color: var(--text-title);
     margin-bottom: 8px;
+    letter-spacing: -0.25px;
+    line-height: 1.3;
 }
 
 /** 게임모드 내부 예문 출력 크기 **/
 .game-mode-example {
-    font-size: 16px;
+    font-size: 15px;
     color: var(--text-muted);
     margin-bottom: 24px;
+}
+
+.game-mode-mcq-result {
+    margin-top: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.game-mode-mcq-hint-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    width: 100%;
+    max-width: 1120px;
+}
+
+.game-mode-mcq-hint-note {
+    width: 100%;
+    max-width: 1120px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+    border: 1px solid var(--border-light);
+    border-left: 3px solid color-mix(in srgb, var(--text-title) 45%, var(--border-light));
+    border-radius: 4px;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: pre-wrap;
 }
 
 /* 고정 높이 답변 영역 */
@@ -421,6 +583,23 @@
     cursor: not-allowed;
 }
 
+.game-mode-hint-btn.game-mode-mcq-hint-btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border-light);
+    background: transparent;
+    color: var(--text-muted);
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.game-mode-hint-btn.game-mode-mcq-hint-btn:hover:not(:disabled) {
+    color: var(--text-primary);
+    border-color: color-mix(in srgb, var(--text-primary) 22%, var(--border-light));
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
 /* Basic 카드 */
 .game-mode-basic-main {
     display: flex;
@@ -437,11 +616,20 @@
 }
 
 .game-mode-card-text {
-    font-size: 24px;
+    font-size: clamp(18px, 2vw, 22px);
     font-weight: 500;
     color: var(--text-title);
-    margin-bottom: 24px;
+    margin-bottom: 16px;
+    line-height: 1.3;
+    width: 100%;
 }
+
+.game-mode-card-text p {
+    margin: 0 0 4px;
+}
+
+.game-mode-cloze-text { line-height: 1.35; }
+.game-mode-cloze-line { margin: 0 0 4px; }
 
 .game-mode-flip-btn {
     background: none;
@@ -624,4 +812,874 @@
 .game-mode-loading-screen p {
     font-size: 12px;
     color: var(--text-muted);
+}
+
+/* ===== 암기 게임모드 (모노 + 푸른톤) ===== */
+.mem-mode-screen {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.mem-mode-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 20px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-light) 85%, transparent);
+    flex-shrink: 0;
+    background: var(--bg-primary);
+}
+
+.mem-mode-topbar-center {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+}
+
+.mem-mode-topbar-trail {
+    width: 34px;
+    flex-shrink: 0;
+}
+
+.mem-mode-close {
+    background: none;
+    border: none;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mem-mode-close:hover {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+
+.mem-mode-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mem-mode-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 28px 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+}
+
+/* ----- 선택 화면 ----- */
+.mem-mode-select-panel {
+    width: 100%;
+    text-align: left;
+}
+
+.mem-mode-select-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.mem-mode-select-panel h3 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+.mem-mode-select-hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+}
+
+.mem-mode-select-shell {
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+}
+
+.mem-mode-filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: center;
+    margin: 4px 0 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.mem-mode-filter-toggle input[type="checkbox"] {
+    accent-color: #0F1A2B;
+}
+
+.mem-mode-scope-select {
+    display: inline-flex;
+    gap: 14px;
+    margin: 2px 0 8px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+.mem-mode-scope-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding: 4px 0;
+    border-radius: 0;
+    cursor: pointer;
+    transition: color 0.12s ease;
+}
+
+.mem-mode-scope-btn:hover {
+    color: var(--text-primary);
+}
+
+.mem-mode-scope-btn.active {
+    background: transparent;
+    color: var(--text-title);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.mem-mode-scope-help {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+
+.mem-mode-deck-group {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.mem-mode-deck-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+}
+
+.mem-mode-pack-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mem-mode-pack-label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    color: var(--text-primary);
+    font-size: 13px;
+    padding: 7px 0;
+    border-radius: 0;
+    border: none;
+    cursor: pointer;
+    transition: color 0.12s ease;
+}
+
+.mem-mode-pack-label:hover {
+    background: transparent;
+    color: var(--text-title);
+}
+
+.mem-mode-pack-label input[type="checkbox"] {
+    accent-color: #0F1A2B;
+}
+
+.mem-mode-pack-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mem-mode-pack-type {
+    font-size: 10px;
+    color: var(--text-muted);
+    border: none;
+    border-radius: 4px;
+    padding: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mem-mode-select-actions {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+/* ----- 재생 화면 ----- */
+.mem-mode-stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mem-mode-stat {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-light);
+    background: transparent;
+    color: var(--text-muted);
+    letter-spacing: 0.2px;
+}
+
+.mem-mode-stat.is-ok {
+    color: #0F1A2B;
+    border-color: color-mix(in srgb, #0F1A2B 35%, transparent);
+}
+
+.mem-mode-stat.is-bad {
+    color: #64748b;
+    border-color: color-mix(in srgb, #64748b 35%, transparent);
+}
+
+.mem-mode-stat.is-neutral {
+    color: var(--text-muted);
+}
+
+.mem-mode-progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.mem-mode-progress {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+}
+
+.mem-mode-status-chip {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border-light);
+    background: transparent;
+    letter-spacing: 0.3px;
+}
+
+.mem-mode-status-chip.is-ok {
+    color: #0F1A2B;
+    border-color: color-mix(in srgb, #0F1A2B 45%, transparent);
+    background: color-mix(in srgb, #0F1A2B 8%, transparent);
+}
+
+.mem-mode-status-chip.is-bad {
+    color: #64748b;
+    border-color: color-mix(in srgb, #64748b 45%, transparent);
+    background: color-mix(in srgb, #64748b 8%, transparent);
+}
+
+.mem-mode-status-chip.is-neutral {
+    color: var(--text-muted);
+}
+
+.mem-mode-card-body {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    margin-top: 4px;
+}
+
+.mem-mode-content-wrap {
+    width: 100%;
+    max-width: 1960px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 32px;
+}
+
+.mem-mode-content-wrap.has-image {
+    justify-content: center;
+}
+
+.mem-mode-image-side {
+    flex: 0 0 560px;
+    max-width: 560px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.mem-mode-content-side {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    width: 100%;
+    max-width: 1120px;
+}
+
+.mem-mode-card-image {
+    max-width: 100%;
+    max-height: 640px;
+    border-radius: 2px;
+    object-fit: contain;
+    border: 1px solid var(--border-light);
+}
+
+.mem-mode-main-text {
+    font-size: clamp(18px, 2vw, 24px);
+    font-weight: 600;
+    color: var(--text-title);
+    letter-spacing: -0.03em;
+    line-height: 1.35;
+    word-break: break-word;
+    margin: 2px 0 4px;
+    text-wrap: balance;
+}
+
+.mem-mode-main-text.is-mcq {
+    font-size: clamp(17px, 1.85vw, 22px);
+    font-weight: 500;
+    line-height: 1.5;
+    max-width: 1120px;
+    width: 100%;
+}
+
+.mem-mode-sub-text {
+    color: var(--text-secondary);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-size: 15px;
+    max-width: 1120px;
+    margin: 0 auto;
+    text-align: center;
+}
+
+.mem-mode-mcq-options {
+    width: 100%;
+    max-width: 1120px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.mem-mode-mcq-option {
+    width: 100%;
+    text-align: left;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 12%, var(--border-light));
+    background: transparent;
+    color: var(--text-primary);
+    border-radius: 4px;
+    padding: 14px 16px;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1.45;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.mem-mode-mcq-option:hover {
+    border-color: color-mix(in srgb, var(--text-primary) 35%, var(--border-light));
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+}
+
+.mem-mode-mcq-option.selected {
+    border-color: var(--text-title);
+    background: transparent;
+    box-shadow: inset 3px 0 0 0 var(--text-title);
+}
+
+.mem-mode-mcq-option.correct {
+    border-color: color-mix(in srgb, #166534 55%, var(--border-light));
+    box-shadow: inset 3px 0 0 0 #166534;
+}
+
+.mem-mode-mcq-option.wrong {
+    border-color: color-mix(in srgb, #b91c1c 45%, var(--border-light));
+    box-shadow: inset 3px 0 0 0 #b91c1c;
+}
+
+.mem-mode-mcq-number {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--border-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 2px;
+}
+
+.mem-mode-mcq-option.selected .mem-mode-mcq-number {
+    border-color: var(--text-title);
+    color: var(--text-title);
+    background: transparent;
+}
+
+.mem-mode-mcq-result {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.mem-mode-mcq-hint-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    width: 100%;
+    max-width: 1120px;
+}
+
+.mem-mode-mcq-hint-note {
+    width: 100%;
+    max-width: 1120px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+    border: 1px solid var(--border-light);
+    border-left: 3px solid color-mix(in srgb, var(--text-title) 45%, var(--border-light));
+    border-radius: 4px;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: pre-wrap;
+}
+
+.mem-mode-cloze-content {
+    max-width: 1120px;
+    text-align: center;
+    line-height: 1.5;
+    font-size: 17px;
+    color: var(--text-primary);
+}
+
+.mem-mode-cloze-paragraph {
+    margin: 0 0 6px 0;
+}
+
+.mem-mode-segment.is-bold {
+    font-weight: 700;
+}
+
+.mem-mode-segment.is-highlight {
+    background: color-mix(in srgb, #0F1A2B 12%, transparent);
+    border-radius: 3px;
+    padding: 1px 3px;
+}
+
+.mem-mode-segment.is-code {
+    background: rgba(0,0,0,0.07);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.92em;
+    color: #a4361e;
+}
+
+.mem-mode-segment.is-cloze {
+    display: inline-block;
+    border: 1px dashed var(--border-color);
+    border-radius: 4px;
+    padding: 0 8px;
+    margin: 0 2px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.12s ease;
+}
+
+.mem-mode-segment.is-cloze:hover {
+    color: var(--text-primary);
+    border-color: var(--text-secondary);
+}
+
+.mem-mode-segment.is-cloze.is-revealed {
+    border-style: solid;
+    border-color: #0F1A2B;
+    color: #0F1A2B;
+    background: color-mix(in srgb, #0F1A2B 8%, transparent);
+}
+
+/* mem-mode cloze 힌트 토글 영역 */
+.mem-mode-hint-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    width: 100%;
+    max-width: 1120px;
+}
+
+.mem-mode-hint-toggle {
+    background: none;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.12s, border-color 0.12s, background 0.12s;
+    font-family: inherit;
+}
+
+.mem-mode-hint-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--text-secondary);
+    background: rgba(0,0,0,0.02);
+}
+
+.mem-mode-hint-note {
+    width: 100%;
+    max-width: 1120px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+    border: 1px solid var(--border-light);
+    border-left: 3px solid color-mix(in srgb, var(--text-title) 45%, var(--border-light));
+    border-radius: 4px;
+    padding: 10px 12px;
+    text-align: left;
+    white-space: pre-wrap;
+}
+
+/* ----- 푸터 + 버튼 ----- */
+.mem-mode-save-exit-row {
+    width: 100%;
+    max-width: 520px;
+    margin: 12px auto 10px;
+    display: flex;
+    justify-content: center;
+}
+
+.mem-mode-save-exit-btn {
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-light) 85%, transparent);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.mem-mode-save-exit-btn:hover:not(:disabled) {
+    color: var(--text-primary);
+    border-bottom-color: var(--text-muted);
+}
+
+.mem-mode-save-exit-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.mem-mode-footer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--border-light);
+    padding: 14px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    background: var(--bg-primary);
+}
+
+.mem-mode-answer-btns {
+    display: flex;
+    gap: 10px;
+}
+
+.mem-mode-answer-btn {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 28px;
+    min-width: 120px;
+    border-radius: 6px;
+    cursor: pointer;
+    background: var(--bg-card);
+    transition: all 0.12s ease;
+}
+
+.mem-mode-answer-btn.correct {
+    color: #fff;
+    background: #0F1A2B;
+    border: 1px solid #0F1A2B;
+}
+
+.mem-mode-answer-btn.correct:hover:not(:disabled) {
+    background: #0F1A2B;
+    border-color: #0F1A2B;
+}
+
+.mem-mode-answer-btn.wrong {
+    color: #475569;
+    background: transparent;
+    border: 1px solid var(--border-color);
+}
+
+.mem-mode-answer-btn.wrong:hover:not(:disabled) {
+    color: #1e293b;
+    border-color: #64748b;
+    background: var(--bg-hover);
+}
+
+[data-theme="dark"] .mem-mode-answer-btn.wrong {
+    color: #94a3b8;
+}
+
+[data-theme="dark"] .mem-mode-answer-btn.wrong:hover:not(:disabled) {
+    color: #e2e8f0;
+}
+
+.mem-mode-answer-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.mem-mode-nav-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.mem-mode-ghost-btn {
+    background: none;
+    border: none;
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 4px;
+    transition: all 0.12s ease;
+}
+
+.mem-mode-ghost-btn:hover:not(:disabled) {
+    color: var(--text-primary);
+    background: var(--bg-hover);
+}
+
+.mem-mode-ghost-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.mem-mode-ghost-btn.mem-mode-mcq-hint-btn {
+    border: 1px solid var(--border-light);
+    background: transparent;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    color: var(--text-muted);
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.mem-mode-ghost-btn.mem-mode-mcq-hint-btn:hover:not(:disabled) {
+    color: var(--text-primary);
+    border-color: color-mix(in srgb, var(--text-primary) 22%, var(--border-light));
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+
+.mem-mode-primary-btn {
+    background: #0F1A2B;
+    color: #fff;
+    border: 1px solid #0F1A2B;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 28px;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.mem-mode-primary-btn:hover:not(:disabled) {
+    background: #0F1A2B;
+    border-color: #0F1A2B;
+}
+
+.mem-mode-primary-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.mem-mode-reveal-all-btn {
+    margin-top: 4px;
+}
+
+.mem-mode-center-message {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* ----- 저장 플래시 ----- */
+.mem-mode-flash {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 120px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    pointer-events: none;
+    z-index: 50;
+    animation: memFlashIn 180ms ease-out;
+}
+
+.mem-mode-flash.is-ok {
+    background: #0F1A2B;
+    color: #fff;
+}
+
+.mem-mode-flash.is-bad {
+    background: #475569;
+    color: #fff;
+}
+
+@keyframes memFlashIn {
+    from { opacity: 0; transform: translate(-50%, 6px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ===== 종료 통계 오버레이 ===== */
+.game-mode-exit-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: color-mix(in srgb, #000 22%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.game-mode-exit-modal {
+    width: min(460px, 100%);
+    border: 1px solid var(--border-light);
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 18px 16px 14px;
+    text-align: center;
+}
+
+.game-mode-exit-modal h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.mem-mode-summary-message {
+    margin: -4px 0 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.game-mode-exit-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.game-mode-exit-stat {
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    gap: 4px;
+    background: var(--bg-primary);
+}
+
+.game-mode-exit-stat span {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.game-mode-exit-stat strong {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-title);
+}
+
+.game-mode-exit-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.game-mode-exit-confirm-btn {
+    border: 1px solid #0F1A2B;
+    background: #0F1A2B;
+    color: #fff;
+    font-size: 12px;
+    border-radius: 6px;
+    padding: 6px 14px;
+    cursor: pointer;
+}
+
+.game-mode-exit-confirm-btn:hover {
+    opacity: 0.92;
 }

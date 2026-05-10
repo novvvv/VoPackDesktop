@@ -1,6 +1,7 @@
 const db = require('../database/db');
 const sm2Service = require('../services/sm2Service');
 const imageService = require('../services/imageService');
+const { randomUUID } = require('crypto');
 
 class Card {
   // 특정 팩의 모든 카드 조회
@@ -12,13 +13,32 @@ class Card {
     `).all(packId);
   }
 
+  // 특정 덱의 모든 카드 조회
+  static getByDeckId(deckId) {
+    return db.prepare(`
+      SELECT c.*, p.name AS pack_name
+      FROM cards c
+      JOIN packs p ON c.pack_id = p.id
+      WHERE p.deck_id = ?
+      ORDER BY c.created_at DESC
+    `).all(deckId);
+  }
+
   // 특정 카드 조회
   static getById(id) {
     return db.prepare('SELECT * FROM cards WHERE id = ?').get(id);
   }
 
+  // UUID로 카드 조회
+  static getByUuid(uuid) {
+    return db.prepare('SELECT * FROM cards WHERE uuid = ?').get(uuid);
+  }
+
   // 카드 생성 (Basic 타입)
-  static create(packId, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null, imagePath = null) {
+  static create(packId, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) {
+    // UUID 생성
+    const uuid = randomUUID();
+    
     // 로컬 시간을 SQLite DATETIME 형식(YYYY-MM-DD HH:MM:SS)으로 명시적으로 설정
     const now = new Date();
     const year = now.getFullYear();
@@ -30,20 +50,36 @@ class Card {
     const localDateTime = `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 
     const result = db.prepare(`
-      INSERT INTO cards (pack_id, front, back, card_type, word, pronounce, mean, example, example_mean, image_path, created_at) 
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, localDateTime);
+      INSERT INTO cards (uuid, pack_id, front, back, card_type, word, pronounce, mean, example, example_mean, image_path, title, content_json, card_schema_version, created_at) 
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      uuid,
+      packId,
+      front,
+      back,
+      cardType,
+      word,
+      pronounce,
+      mean,
+      example,
+      exampleMean,
+      imagePath,
+      title,
+      contentJson,
+      cardSchemaVersion,
+      localDateTime
+    );
 
     return this.getById(result.lastInsertRowid);
   }
 
   // 카드 수정
-  static update(id, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null, imagePath = null) {
+  static update(id, front, back = null, cardType = 'basic', word = null, pronounce = null, mean = null, example = null, exampleMean = null, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) {
     db.prepare(`
       UPDATE cards 
-      SET front = ?, back = ?, card_type = ?, word = ?, pronounce = ?, mean = ?, example = ?, example_mean = ?, image_path = ?, updated_at = CURRENT_TIMESTAMP 
+      SET front = ?, back = ?, card_type = ?, word = ?, pronounce = ?, mean = ?, example = ?, example_mean = ?, image_path = ?, title = ?, content_json = ?, card_schema_version = ?, updated_at = CURRENT_TIMESTAMP 
       WHERE id = ?
-    `).run(front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, id);
+    `).run(front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, title, contentJson, cardSchemaVersion, id);
 
     return this.getById(id);
   }
@@ -118,6 +154,19 @@ class Card {
     }
 
     return dueCards;
+  }
+
+  // 암기 상태 업데이트 (1: 외움, 0: 안외움)
+  static setMemorizationStatus(cardId, status) {
+    if (status !== 0 && status !== 1) {
+      throw new Error('Memorization status must be 0 or 1');
+    }
+    db.prepare(`
+      UPDATE cards
+      SET memorization_status = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `).run(status, cardId);
+    return this.getById(cardId);
   }
 
   // 모든 카드의 SM2 학습 데이터 초기화

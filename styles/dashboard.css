@@ -11,6 +11,25 @@
     position: relative;
 }
 
+/* 대시보드 중앙 슬롯 (이어하기 버튼 배치) */
+.dashboard-center-slot {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 0;
+}
+
+.dashboard-center-slot .mem-session-resume-bar {
+    width: auto;
+    margin: 0;
+    padding: 0;
+}
+
+.dashboard-center-slot .mem-session-resume-btn {
+    font-size: 13px;
+}
+
 /* ===== 이미지 스타일 ===== */
 .dashboard-image {
     position: absolute;

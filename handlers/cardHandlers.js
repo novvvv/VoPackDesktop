@@ -12,6 +12,10 @@ function setupCardHandlers() {
     return Card.getById(id);
   });
 
+  ipcMain.handle('card:getByDeckId', (event, deckId) => {
+    return Card.getByDeckId(deckId);
+  });
+
   // SM2 복습 처리
   ipcMain.handle('card:review', (event, cardId, quality) => {
     const updatedCard = Card.review(cardId, quality);
@@ -32,14 +36,14 @@ function setupCardHandlers() {
     return Card.getDueCardsByDeckId(deckId);
   });
 
-  ipcMain.handle('card:create', (event, packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => {
-    const result = Card.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath);
+  ipcMain.handle('card:create', (event, packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) => {
+    const result = Card.create(packId, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, title, contentJson, cardSchemaVersion);
     // CSV 연동된 Pack이면 CSV 파일에도 반영
     csvSyncService.onCardChanged(packId);
     return result;
   });
 
-  ipcMain.handle('card:update', (event, id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null) => {
+  ipcMain.handle('card:update', (event, id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath = null, title = null, contentJson = null, cardSchemaVersion = 1) => {
     const card = Card.getById(id);
     
     // 기존 이미지가 있고 새 이미지가 다르면 기존 이미지 삭제
@@ -47,7 +51,7 @@ function setupCardHandlers() {
       imageService.deleteCardImage(card.image_path);
     }
     
-    const result = Card.update(id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath);
+    const result = Card.update(id, front, back, cardType, word, pronounce, mean, example, exampleMean, imagePath, title, contentJson, cardSchemaVersion);
     // CSV 연동된 Pack이면 CSV 파일에도 반영
     if (card) {
       csvSyncService.onCardChanged(card.pack_id);
@@ -94,6 +98,17 @@ function setupCardHandlers() {
   // 즐겨찾기된 모든 카드 조회
   ipcMain.handle('card:getFavorites', (event) => {
     return Card.getFavorites();
+  });
+
+  ipcMain.handle('card:setMemorizationStatus', (event, cardId, status) => {
+    try {
+      const updated = Card.setMemorizationStatus(cardId, status);
+      console.log(`[card:setMemorizationStatus] card#${cardId} -> ${status} (saved=${updated && updated.memorization_status})`);
+      return updated;
+    } catch (err) {
+      console.error(`[card:setMemorizationStatus] failed card#${cardId} status=${status}`, err);
+      throw err;
+    }
   });
 }
 
