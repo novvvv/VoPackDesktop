@@ -318,7 +318,7 @@ function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
         const hintDoc = extractHintFromDoc(currentCard?.content_json);
         return (
             <div className="game-mode-card-text game-mode-cloze-text">
-                <div style={{ fontWeight: 700, marginBottom: '10px' }}>{currentCard?.title || currentCard?.front}</div>
+                <div style={{ fontWeight: 700, marginBottom: '10px', width: '100%', textAlign: 'left' }}>{currentCard?.title || currentCard?.front}</div>
                 {blocks.map((block, blockIndex) => (
                     <p key={`block-${blockIndex}`} className="game-mode-cloze-line">
                         {(block.segments || []).map((seg, segIndex) => {
@@ -329,29 +329,53 @@ function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
                             const isCode = marks.includes('code');
                             const clozeId = seg.clozeId || `cloze-${blockIndex}-${segIndex}`;
                             const isRevealed = revealedClozeIds.includes(clozeId);
-                            const style = {
+                            const hlBg = '#fff59d';
+                            const baseStyle = {
                                 fontWeight: isBold ? 700 : 400,
                                 backgroundColor: isHighlight
-                                    ? '#fff59d'
+                                    ? hlBg
                                     : isCode
-                                        ? 'rgba(0,0,0,0.07)'
+                                        ? 'var(--rich-code-bg)'
                                         : 'transparent',
-                                padding: isCloze ? '2px 6px' : isCode ? '1px 6px' : 0,
-                                borderRadius: isCloze ? '4px' : isCode ? '4px' : 0,
-                                border: isCloze ? '1px dashed var(--border-light)' : 'none',
+                                padding: isCode ? '2px 8px' : 0,
+                                borderRadius: isCode ? 6 : 0,
+                                border: isCode ? '1px solid var(--rich-code-border)' : 'none',
                                 cursor: isCloze ? 'pointer' : 'inherit',
                                 fontFamily: isCode
                                     ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace'
                                     : 'inherit',
-                                fontSize: isCode ? '0.92em' : 'inherit',
-                                color: isCode ? '#a4361e' : 'inherit',
+                                fontSize: isCode ? '0.88em' : 'inherit',
+                                color: isCode ? 'var(--rich-code-fg)' : 'inherit',
                             };
 
                             if (isCloze) {
+                                const clozeStyle = isRevealed
+                                    ? {
+                                          ...baseStyle,
+                                          fontWeight: isBold ? 700 : 400,
+                                          padding: isCode ? '2px 8px' : '1px 5px',
+                                          borderRadius: isCode ? 6 : 3,
+                                          backgroundColor: isHighlight
+                                              ? hlBg
+                                              : 'rgba(255, 245, 157, 0.55)',
+                                          borderBottom: 'none',
+                                          minWidth: 0,
+                                      }
+                                    : {
+                                          ...baseStyle,
+                                          fontWeight: isBold ? 700 : 400,
+                                          minWidth: '3.75em',
+                                          padding: '0 2px 2px',
+                                          verticalAlign: 'baseline',
+                                          color: 'transparent',
+                                          backgroundColor: isHighlight ? hlBg : 'transparent',
+                                          borderBottom: '1px dashed color-mix(in srgb, var(--text-muted) 55%, var(--border-color))',
+                                          border: 'none',
+                                      };
                                 return (
                                     <span
                                         key={`${blockIndex}-${segIndex}`}
-                                        style={style}
+                                        style={clozeStyle}
                                         onClick={() => {
                                             if (!isRevealed) {
                                                 setRevealedClozeIds((prev) => [...prev, clozeId]);
@@ -359,13 +383,13 @@ function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
                                         }}
                                         title={isRevealed ? '정답 공개됨' : '클릭하면 정답 공개'}
                                     >
-                                        {isRevealed ? (seg.answer || seg.text) : '_____'}
+                                        {isRevealed ? (seg.answer || seg.text) : ''}
                                     </span>
                                 );
                             }
 
                             return (
-                                <span key={`${blockIndex}-${segIndex}`} style={style}>
+                                <span key={`${blockIndex}-${segIndex}`} style={baseStyle}>
                                     {seg.text}
                                 </span>
                             );

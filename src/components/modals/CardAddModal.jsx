@@ -37,13 +37,14 @@ export function RichPreview({ doc: rawDoc }) {
             return (
               <span key={si} style={{
                 fontWeight: bold ? 700 : 400,
-                backgroundColor: hl ? '#fff59d' : code ? 'rgba(0,0,0,0.06)' : 'transparent',
-                borderBottom: cl ? '1.5px dashed var(--text-muted)' : 'none',
-                padding: code ? '1px 5px' : cl ? '0 2px' : 0,
-                borderRadius: code ? '4px' : 0,
+                backgroundColor: hl ? '#fff59d' : code ? 'var(--rich-code-bg)' : 'transparent',
+                border: code ? '1px solid var(--rich-code-border)' : 'none',
+                borderBottom: cl && !code ? '1.5px dashed var(--text-muted)' : undefined,
+                padding: code ? '2px 8px' : cl ? '0 2px' : 0,
+                borderRadius: code ? 6 : 0,
                 fontFamily: code ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace' : 'inherit',
-                fontSize: code ? '0.92em' : 'inherit',
-                color: code ? '#a4361e' : 'inherit',
+                fontSize: code ? '0.88em' : 'inherit',
+                color: code ? 'var(--rich-code-fg)' : 'inherit',
               }}>
                 {cl ? `[${seg.answer || seg.text}]` : seg.text}
               </span>

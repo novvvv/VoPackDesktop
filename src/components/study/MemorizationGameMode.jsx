@@ -303,7 +303,7 @@ function MemorizationGameMode({
                   }}
                   title={isCloze ? (revealed ? '정답 공개됨' : '클릭하면 정답 공개') : ''}
                 >
-                  {isCloze ? (revealed ? (seg.answer || seg.text) : '_____') : seg.text}
+                  {isCloze ? (revealed ? (seg.answer || seg.text) : '') : seg.text}
                 </span>
               );
             })}

@@ -28,27 +28,27 @@ export default function RichDocInline({ doc, plainFallback = '', className }) {
             const isHighlight = marks.includes('highlight');
             const isCloze = marks.includes('cloze');
             const isCode = marks.includes('code');
+            const spanStyle = {
+              fontWeight: isBold ? 700 : 400,
+              backgroundColor: isHighlight
+                ? '#fff59d'
+                : isCode
+                  ? 'var(--rich-code-bg)'
+                  : 'transparent',
+              padding: isCode ? '2px 8px' : isCloze ? '0 2px' : 0,
+              borderRadius: isCode ? 6 : 0,
+              fontFamily: isCode
+                ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace'
+                : 'inherit',
+              fontSize: isCode ? '0.88em' : 'inherit',
+              color: isCode ? 'var(--rich-code-fg)' : 'inherit',
+              whiteSpace: 'pre-wrap',
+              border: isCode ? '1px solid var(--rich-code-border)' : 'none',
+              borderBottom: isCloze && !isCode ? '1px dashed #999' : undefined
+            };
+
             return (
-              <span
-                key={`rd-${blockIndex}-${segIndex}`}
-                style={{
-                  fontWeight: isBold ? 700 : 400,
-                  backgroundColor: isHighlight
-                    ? '#fff59d'
-                    : isCode
-                      ? 'rgba(0,0,0,0.06)'
-                      : 'transparent',
-                  borderBottom: isCloze ? '1px dashed #999' : 'none',
-                  padding: isCode ? '1px 5px' : isCloze ? '0 2px' : 0,
-                  borderRadius: isCode ? '4px' : 0,
-                  fontFamily: isCode
-                    ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace'
-                    : 'inherit',
-                  fontSize: isCode ? '0.92em' : 'inherit',
-                  color: isCode ? '#a4361e' : 'inherit',
-                  whiteSpace: 'pre-wrap'
-                }}
-              >
+              <span key={`rd-${blockIndex}-${segIndex}`} style={spanStyle}>
                 {isCloze ? (seg.answer || seg.text || '') : (seg.text || '')}
               </span>
             );
