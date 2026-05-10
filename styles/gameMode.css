@@ -635,7 +635,10 @@
     margin: 0 0 4px;
 }
 
-.game-mode-cloze-text { line-height: 1.35; }
+.game-mode-cloze-text {
+    line-height: 1.55;
+    font-size: 16px;
+}
 .game-mode-cloze-line { margin: 0 0 4px; }
 
 .game-mode-flip-btn {
@@ -994,13 +997,43 @@
     border-bottom: 1px solid var(--border-light);
 }
 
-.mem-mode-deck-title {
+.mem-mode-deck-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0 0 4px;
+    padding: 6px 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    border-radius: 4px;
+    transition: background 0.12s ease;
+}
+
+.mem-mode-deck-header:hover {
+    background: rgba(0, 0, 0, 0.03);
+}
+
+.mem-mode-deck-chevron {
+    flex-shrink: 0;
+    width: 14px;
+    font-size: 9px;
+    color: var(--text-muted);
+    line-height: 1;
+}
+
+.mem-mode-deck-title-text {
     font-size: 12px;
     font-weight: 600;
     color: var(--text-muted);
-    margin-bottom: 8px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
+    flex: 1;
+    min-width: 0;
     text-align: left;
 }
 
@@ -1340,7 +1373,7 @@
     max-width: 680px;
     text-align: left;
     line-height: 1.55;
-    font-size: 17px;
+    font-size: 16px;
     color: var(--text-primary);
 }
 
@@ -1348,74 +1381,7 @@
     margin: 0 0 6px 0;
 }
 
-.mem-mode-segment.is-bold {
-    font-weight: 700;
-}
-
-/* 형광펜은 항상 노란 형광 (텍스트 색 혼합이면 회색처럼 보임) */
-.mem-mode-segment.is-highlight {
-    background: #fff59d;
-    border-radius: 3px;
-    padding: 1px 3px;
-    box-decoration-break: clone;
-}
-
-[data-theme="dark"] .mem-mode-segment.is-highlight {
-    background: rgba(212, 196, 80, 0.55);
-    color: inherit;
-}
-
-.mem-mode-segment.is-code {
-    background: var(--rich-code-bg);
-    color: var(--rich-code-fg);
-    border: 1px solid var(--rich-code-border);
-    border-radius: 6px;
-    padding: 2px 8px;
-    font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.88em;
-    box-decoration-break: clone;
-}
-
-/* 빈칸: 밑줄 한 줄만(언더 스코어 제거 후 min-width) */
-.mem-mode-segment.is-cloze {
-    display: inline-block;
-    min-width: 3.75em;
-    padding: 0 2px 2px;
-    margin: 0 2px;
-    cursor: pointer;
-    vertical-align: baseline;
-    font-weight: 400;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    text-decoration: none;
-    color: transparent;
-    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 55%, var(--border-color));
-    background: transparent;
-    transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
-    user-select: none;
-}
-
-.mem-mode-segment.is-cloze:hover {
-    border-bottom-color: color-mix(in srgb, var(--text-secondary) 65%, transparent);
-}
-
-.mem-mode-segment.is-cloze.is-revealed {
-    min-width: 0;
-    color: var(--text-primary);
-    font-weight: 400;
-    border-bottom: none;
-    box-shadow: none;
-    background: rgba(255, 245, 157, 0.55);
-    border-radius: 3px;
-    padding: 1px 5px;
-    user-select: text;
-}
-
-[data-theme="dark"] .mem-mode-segment.is-cloze.is-revealed {
-    background: rgba(212, 196, 80, 0.35);
-    color: var(--text-primary);
-}
+/* cloze 세그먼트 스타일은 styles.css .rich-seg-* 공통 규칙 사용 */
 
 /* mem-mode cloze 힌트 토글 영역 */
 .mem-mode-hint-wrap {

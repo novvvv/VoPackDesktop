@@ -5,6 +5,7 @@ import {
   applyMarkToSelection,
   applyPlainTextEdit
 } from '../../utils/clozeRichContent';
+import { richSegClassName } from '../../utils/richSegClasses';
 
 export default function McqRichField({
   textareaId,
@@ -77,19 +78,16 @@ export default function McqRichField({
               return (
                 <span
                   key={`seg-${blockIndex}-${segIndex}`}
-                  style={{
-                    fontWeight: isBold ? 700 : 400,
-                    backgroundColor: isHighlight ? '#fff59d' : isCode ? 'var(--rich-code-bg)' : 'transparent',
-                    border: isCode ? '1px solid var(--rich-code-border)' : 'none',
-                    borderBottom: isCloze && !isCode ? '1px dashed #999' : undefined,
-                    padding: isCode ? '2px 8px' : isCloze ? '0 2px' : 0,
-                    borderRadius: isCode ? 6 : 0,
-                    fontFamily: isCode ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace' : 'inherit',
-                    fontSize: isCode ? '0.88em' : 'inherit',
-                    color: isCode ? 'var(--rich-code-fg)' : 'inherit',
-                  }}
+                  className={richSegClassName({
+                    bold: isBold,
+                    highlight: isHighlight,
+                    code: isCode,
+                    cloze: isCloze,
+                    clozeRevealed: false
+                  })}
+                  title={isCloze ? `정답: ${seg.answer || seg.text || ''}` : undefined}
                 >
-                  {isCloze ? `[빈칸:${seg.answer || seg.text}]` : seg.text}
+                  {isCloze ? '' : seg.text}
                 </span>
               );
             })}

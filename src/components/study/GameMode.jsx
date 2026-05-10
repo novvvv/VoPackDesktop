@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { cardAPI, packAPI, systemAPI } from '../../api';
 import { parseDoc, extractHintFromDoc } from '../../utils/clozeRichContent';
+import { richSegClassName } from '../../utils/richSegClasses';
 import RichDocInline from '../RichDocInline';
 
 // Deck/Pack 선택 화면 (계층 구조)
@@ -329,53 +330,19 @@ function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
                             const isCode = marks.includes('code');
                             const clozeId = seg.clozeId || `cloze-${blockIndex}-${segIndex}`;
                             const isRevealed = revealedClozeIds.includes(clozeId);
-                            const hlBg = '#fff59d';
-                            const baseStyle = {
-                                fontWeight: isBold ? 700 : 400,
-                                backgroundColor: isHighlight
-                                    ? hlBg
-                                    : isCode
-                                        ? 'var(--rich-code-bg)'
-                                        : 'transparent',
-                                padding: isCode ? '2px 8px' : 0,
-                                borderRadius: isCode ? 6 : 0,
-                                border: isCode ? '1px solid var(--rich-code-border)' : 'none',
-                                cursor: isCloze ? 'pointer' : 'inherit',
-                                fontFamily: isCode
-                                    ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace'
-                                    : 'inherit',
-                                fontSize: isCode ? '0.88em' : 'inherit',
-                                color: isCode ? 'var(--rich-code-fg)' : 'inherit',
-                            };
+                            const cn = richSegClassName({
+                                bold: isBold,
+                                highlight: isHighlight,
+                                code: isCode,
+                                cloze: isCloze,
+                                clozeRevealed: isCloze && isRevealed
+                            });
 
                             if (isCloze) {
-                                const clozeStyle = isRevealed
-                                    ? {
-                                          ...baseStyle,
-                                          fontWeight: isBold ? 700 : 400,
-                                          padding: isCode ? '2px 8px' : '1px 5px',
-                                          borderRadius: isCode ? 6 : 3,
-                                          backgroundColor: isHighlight
-                                              ? hlBg
-                                              : 'rgba(255, 245, 157, 0.55)',
-                                          borderBottom: 'none',
-                                          minWidth: 0,
-                                      }
-                                    : {
-                                          ...baseStyle,
-                                          fontWeight: isBold ? 700 : 400,
-                                          minWidth: '3.75em',
-                                          padding: '0 2px 2px',
-                                          verticalAlign: 'baseline',
-                                          color: 'transparent',
-                                          backgroundColor: isHighlight ? hlBg : 'transparent',
-                                          borderBottom: '1px dashed color-mix(in srgb, var(--text-muted) 55%, var(--border-color))',
-                                          border: 'none',
-                                      };
                                 return (
                                     <span
                                         key={`${blockIndex}-${segIndex}`}
-                                        style={clozeStyle}
+                                        className={cn}
                                         onClick={() => {
                                             if (!isRevealed) {
                                                 setRevealedClozeIds((prev) => [...prev, clozeId]);
@@ -389,7 +356,7 @@ function GameScreen({ cards, onExit, onCardReviewed, hideImages = false }) {
                             }
 
                             return (
-                                <span key={`${blockIndex}-${segIndex}`} style={baseStyle}>
+                                <span key={`${blockIndex}-${segIndex}`} className={cn}>
                                     {seg.text}
                                 </span>
                             );

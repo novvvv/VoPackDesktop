@@ -31,14 +31,14 @@
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
 
-    /* 인라인 코드 (Cursor/IDE 스타일 — 다크 블록 + 라이트 텍스트) */
-    --rich-code-bg: #1e1e1e;
-    --rich-code-fg: #d4d4d4;
-    --rich-code-border: #3c3c3c;
+    /* 인라인 코드 — 본문과 어울리는 연한 블록 (가독성) */
+    --rich-code-bg: #eae8e4;
+    --rich-code-fg: #2f2f2e;
+    --rich-code-border: #dad7d2;
 }
 
 [data-theme="dark"] {
-    --rich-code-bg: #0d0d0d;
-    --rich-code-fg: #e8e8e8;
-    --rich-code-border: #3a3a3a;
+    --rich-code-bg: #2c2c2c;
+    --rich-code-fg: #dcdcdc;
+    --rich-code-border: #474747;
 }

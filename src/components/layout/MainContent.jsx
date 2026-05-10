@@ -28,6 +28,40 @@ const PACK_TYPE_LABEL = {
   multipleChoice: 'MCQ'
 };
 
+/** 로컬 YYYY-MM-DD */
+function ymdLocal(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function parseYMDLocal(s) {
+  const [y, m, d] = s.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+function minYmd(a, b) {
+  return a <= b ? a : b;
+}
+
+function maxYmd(a, b) {
+  return a >= b ? a : b;
+}
+
+/** start..end (YYYY-MM-DD) inclusive, 로컬 달력 기준 */
+function enumerateDaysInclusive(startStr, endStr) {
+  const out = [];
+  let cur = parseYMDLocal(startStr);
+  const end = parseYMDLocal(endStr);
+  if (cur > end) return out;
+  while (cur <= end) {
+    out.push(ymdLocal(cur));
+    cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
+  }
+  return out;
+}
+
 function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackSelect, onBackToPacks, onCardAdd, onCardUpdate, onCardDelete, onPackAdd, onPackUpdate, onPackDelete, onCSVConnect, onCSVDisconnect, onCSVRefresh, memSessionPreview, onResumeMemorization }) {
   const [showCardAddModal, setShowCardAddModal]   = useState(false);
   const [showCardEditModal, setShowCardEditModal] = useState(false);
@@ -59,11 +93,34 @@ function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackS
       }
 
       setDeckStats({ totalCards, dueCards });
-      const sortedDays = Object.keys(byDay).filter(k => k !== 'unknown').sort();
+
+      const sortedDays = Object.keys(byDay).filter((k) => k !== 'unknown').sort();
+
+      const now = new Date();
+      const todayStr = ymdLocal(now);
+      const yesterdayStr = ymdLocal(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+      );
+
+      let rangeStart;
+      let rangeEnd;
+      if (sortedDays.length === 0) {
+        rangeStart = yesterdayStr;
+        rangeEnd = todayStr;
+      } else {
+        const firstData = sortedDays[0];
+        const lastData = sortedDays[sortedDays.length - 1];
+        // 축 시작: 최소 한 칸 전날 포함 → 오늘만 데이터여도 선 그래프가 보임
+        rangeStart = minYmd(firstData, yesterdayStr);
+        // 축 끝: 최신 카드일과 오늘 중 더 늦은 날까지 (빈 날도 0으로 채움)
+        rangeEnd = maxYmd(lastData, todayStr);
+      }
+
+      const filledDays = enumerateDaysInclusive(rangeStart, rangeEnd);
       setDeckChartData({
-        labels: sortedDays.map(d => d.slice(5)),
-        rawLabels: sortedDays,
-        dailyEntries: sortedDays.map(d => ({ date: d, count: byDay[d] || 0 })),
+        labels: filledDays.map((d) => d.slice(5)),
+        rawLabels: filledDays,
+        dailyEntries: filledDays.map((d) => ({ date: d, count: byDay[d] || 0 })),
       });
     } catch (err) {
       console.error('덱 통계 로드 실패:', err);

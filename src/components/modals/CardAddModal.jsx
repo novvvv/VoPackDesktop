@@ -11,6 +11,7 @@ import {
   attachHintToDoc
 } from '../../utils/clozeRichContent';
 import McqRichField from './McqRichField';
+import { richSegClassName } from '../../utils/richSegClasses';
 
 export const PACK_TYPE_META = {
   basic:          { label: 'Basic',    desc: '앞·뒷면 카드' },
@@ -35,18 +36,18 @@ export function RichPreview({ doc: rawDoc }) {
             const cl   = marks.includes('cloze');
             const code = marks.includes('code');
             return (
-              <span key={si} style={{
-                fontWeight: bold ? 700 : 400,
-                backgroundColor: hl ? '#fff59d' : code ? 'var(--rich-code-bg)' : 'transparent',
-                border: code ? '1px solid var(--rich-code-border)' : 'none',
-                borderBottom: cl && !code ? '1.5px dashed var(--text-muted)' : undefined,
-                padding: code ? '2px 8px' : cl ? '0 2px' : 0,
-                borderRadius: code ? 6 : 0,
-                fontFamily: code ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace' : 'inherit',
-                fontSize: code ? '0.88em' : 'inherit',
-                color: code ? 'var(--rich-code-fg)' : 'inherit',
-              }}>
-                {cl ? `[${seg.answer || seg.text}]` : seg.text}
+              <span
+                key={si}
+                className={richSegClassName({
+                  bold,
+                  highlight: hl,
+                  code,
+                  cloze: cl,
+                  clozeRevealed: false
+                })}
+                title={cl ? `정답: ${seg.answer || seg.text || ''}` : undefined}
+              >
+                {cl ? '' : seg.text}
               </span>
             );
           })}

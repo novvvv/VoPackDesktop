@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { packAPI, cardAPI, systemAPI } from '../../api';
 import { parseDoc, extractHintFromDoc } from '../../utils/clozeRichContent';
 import RichDocInline from '../RichDocInline';
@@ -7,6 +7,13 @@ import {
   writeMemorizationSession,
   clearMemorizationSession
 } from '../../utils/memorizationSession';
+import {
+  readMemGameSelectPrefs,
+  writeMemGameSelectPrefs,
+  filterValidPackIds,
+  decksContainingSelectedPacks
+} from '../../utils/memGameModePrefs';
+import { richSegClassName } from '../../utils/richSegClasses';
 
 const PACK_TYPE_LABEL = {
   basic: 'Basic',
@@ -23,7 +30,16 @@ function MemorizationGameMode({
   onResumeConsumed,
   onMemSessionPreviewRefresh
 }) {
+  /** 이어하기 대기 중엔 저장된 선택 복원을 막음 (resume와 레이스 방지) */
+  const [prefsGateOpen, setPrefsGateOpen] = useState(() => !resumeRequested);
+  const hydratedOnceRef = useRef(false);
+  const resumeFlowStartedRef = useRef(false);
+  /** hydrate 직후 한 번 선택 저장 스킵 (persist가 빈 상태로 덮어쓰는 것 방지) */
+  const deferMemPrefsWriteRef = useRef(false);
+
   const [selectedPackIds, setSelectedPackIds] = useState([]);
+  /** 덱 헤더 클릭으로 펼침; 기본 false(접힘). 저장 선택 복원 시 해당 덱만 펼침 */
+  const [deckExpandedById, setDeckExpandedById] = useState({});
   const [packsByDeck, setPacksByDeck] = useState({});
   const [cards, setCards] = useState([]);
   const [index, setIndex] = useState(0);
@@ -60,16 +76,75 @@ function MemorizationGameMode({
   }, [decks]);
 
   useEffect(() => {
-    if (!resumeRequested) return undefined;
+    if (!prefsGateOpen) return;
+    if (hydratedOnceRef.current) return;
+    if (phase !== 'select') return;
+
+    const packsReady =
+      decks.length > 0 &&
+      decks.every((d) => Array.isArray(packsByDeck[d.id]));
+    if (!packsReady) return;
+
+    const prefs = readMemGameSelectPrefs();
+    const validIds = filterValidPackIds(prefs?.selectedPackIds, decks, packsByDeck);
+
+    if (validIds.length > 0) {
+      setSelectedPackIds(validIds);
+      const openDeckIds = decksContainingSelectedPacks(validIds, decks, packsByDeck);
+      const expanded = {};
+      openDeckIds.forEach((deckId) => {
+        expanded[deckId] = true;
+      });
+      setDeckExpandedById(expanded);
+    }
+
+    const rs = prefs?.reviewScope;
+    if (rs === 'all' || rs === 'notMemorized') {
+      setReviewScope(rs);
+    }
+
+    const hi = prefs?.hideImages;
+    if (typeof hi === 'boolean') {
+      setHideImages(hi);
+    }
+
+    deferMemPrefsWriteRef.current = true;
+    hydratedOnceRef.current = true;
+  }, [decks, packsByDeck, phase, prefsGateOpen]);
+
+  useEffect(() => {
+    if (phase !== 'select' || !prefsGateOpen || !hydratedOnceRef.current) return;
+    if (deferMemPrefsWriteRef.current) {
+      deferMemPrefsWriteRef.current = false;
+      return;
+    }
+    writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages });
+  }, [phase, prefsGateOpen, selectedPackIds, reviewScope, hideImages]);
+
+  useEffect(() => {
+    if (!resumeRequested) {
+      resumeFlowStartedRef.current = false;
+      return undefined;
+    }
+
+    setPrefsGateOpen(false);
+
+    if (resumeFlowStartedRef.current) return undefined;
+
+    const packsReady =
+      decks.length > 0 &&
+      decks.every((d) => Array.isArray(packsByDeck[d.id]));
+    if (!packsReady) return undefined;
+
+    resumeFlowStartedRef.current = true;
     let cancelled = false;
+
     (async () => {
-      const session = readMemorizationSession();
-      if (!session) {
-        onResumeConsumed?.();
-        return;
-      }
-      setLoading(true);
       try {
+        const session = readMemorizationSession();
+        if (!session) return;
+
+        setLoading(true);
         const loaded = [];
         for (const packId of session.selectedPackIds) {
           const packCards = await cardAPI.getByPackId(packId);
@@ -81,10 +156,21 @@ function MemorizationGameMode({
         if (ordered.length === 0) {
           clearMemorizationSession();
           onMemSessionPreviewRefresh?.();
-          onResumeConsumed?.();
           return;
         }
+
         const idx = Math.min(Math.max(0, session.currentIndex), ordered.length - 1);
+        hydratedOnceRef.current = true;
+        const openDeckIds = decksContainingSelectedPacks(
+          session.selectedPackIds,
+          decks,
+          packsByDeck
+        );
+        const expanded = {};
+        openDeckIds.forEach((deckId) => {
+          expanded[deckId] = true;
+        });
+        setDeckExpandedById(expanded);
         setSelectedPackIds(session.selectedPackIds);
         setReviewScope(session.reviewScope);
         setHideImages(session.hideImages === true);
@@ -96,14 +182,19 @@ function MemorizationGameMode({
         clearMemorizationSession();
         onMemSessionPreviewRefresh?.();
       } finally {
-        if (!cancelled) setLoading(false);
-        onResumeConsumed?.();
+        if (!cancelled) {
+          setLoading(false);
+          setPrefsGateOpen(true);
+          onResumeConsumed?.();
+        }
       }
     })();
+
     return () => {
       cancelled = true;
+      resumeFlowStartedRef.current = false;
     };
-  }, [resumeRequested]);
+  }, [resumeRequested, decks, packsByDeck]);
 
   const currentCard = cards[index];
   const progressText = useMemo(
@@ -171,11 +262,9 @@ function MemorizationGameMode({
       alert('최소 1개 이상의 팩을 선택해주세요.');
       return;
     }
+    hydratedOnceRef.current = true;
     setLoading(true);
     try {
-      try {
-        localStorage.setItem('memGameMode_hideImages', hideImages ? '1' : '0');
-      } catch { /* ignore */ }
       const loaded = [];
       for (const packId of selectedPackIds) {
         const packCards = await cardAPI.getByPackId(packId);
@@ -204,10 +293,18 @@ function MemorizationGameMode({
     }
   };
 
-  const togglePack = (packId) => {
+  const toggleDeckExpand = (deckId) => {
+    setDeckExpandedById((prev) => ({
+      ...prev,
+      [deckId]: !prev[deckId]
+    }));
+  };
+
+  const togglePack = (packId, deckId) => {
     setSelectedPackIds((prev) => (
       prev.includes(packId) ? prev.filter((id) => id !== packId) : [...prev, packId]
     ));
+    setDeckExpandedById((prev) => ({ ...prev, [deckId]: true }));
   };
 
   const renderCardMainText = () => {
@@ -283,14 +380,13 @@ function MemorizationGameMode({
               const clozeId = seg.clozeId || `cloze-${blockIndex}-${segIndex}`;
               const revealed = revealedClozeIds.includes(clozeId);
 
-              const classNames = [
-                'mem-mode-segment',
-                isBold ? 'is-bold' : '',
-                isHighlight ? 'is-highlight' : '',
-                isCode ? 'is-code' : '',
-                isCloze ? 'is-cloze' : '',
-                isCloze && revealed ? 'is-revealed' : ''
-              ].filter(Boolean).join(' ');
+              const classNames = richSegClassName({
+                bold: isBold,
+                highlight: isHighlight,
+                code: isCode,
+                cloze: isCloze,
+                clozeRevealed: isCloze && revealed
+              });
 
               return (
                 <span
@@ -489,24 +585,39 @@ function MemorizationGameMode({
                   <span>사진 없이 (글·문제·힌트만)</span>
                 </label>
 
-                {decks.map((deck) => (
-                  <div key={deck.id} className="mem-mode-deck-group">
-                    <div className="mem-mode-deck-title">{deck.name}</div>
-                    <div className="mem-mode-pack-grid">
-                      {(packsByDeck[deck.id] || []).map((pack) => (
-                        <label key={pack.id} className="mem-mode-pack-label">
-                          <input
-                            type="checkbox"
-                            checked={selectedPackIds.includes(pack.id)}
-                            onChange={() => togglePack(pack.id)}
-                          />
-                          <span className="mem-mode-pack-name">{pack.name}</span>
-                          <span className="mem-mode-pack-type">{PACK_TYPE_LABEL[pack.type] || pack.type}</span>
-                        </label>
-                      ))}
+                {decks.map((deck) => {
+                  const expanded = !!deckExpandedById[deck.id];
+                  return (
+                    <div key={deck.id} className="mem-mode-deck-group">
+                      <button
+                        type="button"
+                        className="mem-mode-deck-header"
+                        aria-expanded={expanded}
+                        onClick={() => toggleDeckExpand(deck.id)}
+                      >
+                        <span className="mem-mode-deck-chevron" aria-hidden>
+                          {expanded ? '▼' : '▶'}
+                        </span>
+                        <span className="mem-mode-deck-title-text">{deck.name}</span>
+                      </button>
+                      {expanded ? (
+                        <div className="mem-mode-pack-grid">
+                          {(packsByDeck[deck.id] || []).map((pack) => (
+                            <label key={pack.id} className="mem-mode-pack-label">
+                              <input
+                                type="checkbox"
+                                checked={selectedPackIds.includes(pack.id)}
+                                onChange={() => togglePack(pack.id, deck.id)}
+                              />
+                              <span className="mem-mode-pack-name">{pack.name}</span>
+                              <span className="mem-mode-pack-type">{PACK_TYPE_LABEL[pack.type] || pack.type}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 <div className="mem-mode-select-actions">
                   <button

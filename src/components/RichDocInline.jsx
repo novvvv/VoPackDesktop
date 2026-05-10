@@ -1,5 +1,6 @@
 import React from 'react';
 import { parseDoc, plainTextFromDoc } from '../utils/clozeRichContent';
+import { richSegClassName } from '../utils/richSegClasses';
 
 /**
  * clozeRich doc 형식(blob)을 문제/힌트 등 한 줄 또는 여러 문단 인라인으로 표시합니다.
@@ -28,27 +29,16 @@ export default function RichDocInline({ doc, plainFallback = '', className }) {
             const isHighlight = marks.includes('highlight');
             const isCloze = marks.includes('cloze');
             const isCode = marks.includes('code');
-            const spanStyle = {
-              fontWeight: isBold ? 700 : 400,
-              backgroundColor: isHighlight
-                ? '#fff59d'
-                : isCode
-                  ? 'var(--rich-code-bg)'
-                  : 'transparent',
-              padding: isCode ? '2px 8px' : isCloze ? '0 2px' : 0,
-              borderRadius: isCode ? 6 : 0,
-              fontFamily: isCode
-                ? '"JetBrains Mono", "SF Mono", Menlo, Consolas, monospace'
-                : 'inherit',
-              fontSize: isCode ? '0.88em' : 'inherit',
-              color: isCode ? 'var(--rich-code-fg)' : 'inherit',
-              whiteSpace: 'pre-wrap',
-              border: isCode ? '1px solid var(--rich-code-border)' : 'none',
-              borderBottom: isCloze && !isCode ? '1px dashed #999' : undefined
-            };
+            const cn = richSegClassName({
+              bold: isBold,
+              highlight: isHighlight,
+              code: isCode,
+              cloze: isCloze,
+              clozeRevealed: isCloze
+            });
 
             return (
-              <span key={`rd-${blockIndex}-${segIndex}`} style={spanStyle}>
+              <span key={`rd-${blockIndex}-${segIndex}`} className={cn}>
                 {isCloze ? (seg.answer || seg.text || '') : (seg.text || '')}
               </span>
             );
