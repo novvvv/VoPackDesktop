@@ -292,7 +292,7 @@ function MemorizationGameMode({
       onMemSessionPreviewRefresh?.();
       const ordered = shuffleOrder
         ? [...filtered].sort(() => Math.random() - 0.5)
-        : [...filtered].reverse();
+        : [...filtered];
       setCards(ordered);
       setIndex(0);
       setPhase('play');
