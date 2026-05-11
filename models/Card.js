@@ -9,7 +9,7 @@ class Card {
     return db.prepare(`
       SELECT * FROM cards 
       WHERE pack_id = ? 
-      ORDER BY created_at DESC
+      ORDER BY created_at ASC, id ASC
     `).all(packId);
   }
 
