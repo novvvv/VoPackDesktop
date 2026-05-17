@@ -1,3 +1,5 @@
+import { isWholeParagraphAllCode } from './richDocCodeRuns';
+
 const EMPTY_DOC = {
   type: 'doc',
   blocks: [
@@ -146,11 +148,103 @@ function applySelectionTransform(doc, start, end, transformSelected) {
   return rebuildDoc(next);
 }
 
+function marksEqual(a, b) {
+  const ma = [...(a || [])].sort().join(',');
+  const mb = [...(b || [])].sort().join(',');
+  return ma === mb;
+}
+
+/** 인접 세그먼트가 동일 마크·동일 clozeId면 텍스트만 합침 */
+function coalesceAdjacentSegmentsWithSameMarks(segments) {
+  if (!segments.length) return [{ text: '', marks: [] }];
+  const merged = [];
+  for (const raw of segments) {
+    const seg = {
+      text: raw.text ?? '',
+      marks: [...(raw.marks || [])],
+      ...(raw.clozeId ? { clozeId: raw.clozeId, answer: raw.answer } : {})
+    };
+    const last = merged[merged.length - 1];
+    if (
+      last &&
+      marksEqual(last.marks, seg.marks) &&
+      (last.clozeId || null) === (seg.clozeId || null)
+    ) {
+      last.text += seg.text;
+      if ((last.marks || []).includes('cloze')) {
+        last.answer = last.text;
+      }
+    } else {
+      merged.push(seg);
+    }
+  }
+  return merged.length ? merged : [{ text: '', marks: [] }];
+}
+
+function mergeCodeParagraphRun(run) {
+  const mergedSegs = [];
+  run.forEach((block, bi) => {
+    if (bi > 0) {
+      mergedSegs.push({ text: '\n', marks: ['code'] });
+    }
+    for (const seg of block.segments || []) {
+      mergedSegs.push({
+        text: seg.text ?? '',
+        marks: [...(seg.marks || [])],
+        ...(seg.clozeId ? { clozeId: seg.clozeId, answer: seg.answer ?? seg.text } : {})
+      });
+    }
+  });
+  return {
+    type: 'paragraph',
+    segments: coalesceAdjacentSegmentsWithSameMarks(mergedSegs)
+  };
+}
+
+/**
+ * 연속된 "문단 전체가 코드"인 블록을 하나의 문단으로 합침(줄바꿈은 \\n 세그먼트로 보존).
+ * 코드 블록 도구로 여러 줄을 한 번에 지정했을 때 한 덩어리로 보이도록 함.
+ */
+function mergeConsecutiveWholeCodeParagraphs(doc) {
+  const parsed = parseDoc(doc);
+  const blocks = parsed.blocks || [];
+  if (blocks.length <= 1) return parsed;
+
+  const out = [];
+  let i = 0;
+  let changed = false;
+  while (i < blocks.length) {
+    const b = blocks[i];
+    if (!isWholeParagraphAllCode(b)) {
+      out.push(b);
+      i += 1;
+      continue;
+    }
+    const run = [];
+    while (i < blocks.length && isWholeParagraphAllCode(blocks[i])) {
+      run.push(blocks[i]);
+      i += 1;
+    }
+    if (run.length === 1) {
+      out.push(run[0]);
+    } else {
+      out.push(mergeCodeParagraphRun(run));
+      changed = true;
+    }
+  }
+  if (!changed) return parsed;
+  return { ...parsed, blocks: out };
+}
+
 function applyMarkToSelection(doc, start, end, markType) {
-  return applySelectionTransform(doc, start, end, (piece) => ({
+  const next = applySelectionTransform(doc, start, end, (piece) => ({
     ...piece,
     marks: Array.from(new Set([...(piece.marks || []), markType]))
   }));
+  if (markType === 'code') {
+    return normalizeClozeSegmentAnswers(mergeConsecutiveWholeCodeParagraphs(next));
+  }
+  return next;
 }
 
 function applyClozeToSelection(doc, start, end) {

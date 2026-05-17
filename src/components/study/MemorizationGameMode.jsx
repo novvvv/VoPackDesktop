@@ -11,8 +11,10 @@ import {
   readMemGameSelectPrefs,
   writeMemGameSelectPrefs,
   filterValidPackIds,
-  decksContainingSelectedPacks
+  decksContainingSelectedPacks,
+  STUDY_ALGORITHMS
 } from '../../utils/memGameModePrefs';
+import { isCardDueForSm2Review, formatSm2IntervalDays } from '../../utils/sm2Due';
 import RichDocBlockList from '../RichDocBlockList';
 
 const PACK_TYPE_LABEL = {
@@ -21,6 +23,27 @@ const PACK_TYPE_LABEL = {
   clozeRich: 'Cloze',
   multipleChoice: 'MCQ'
 };
+
+const ALGO_OPTIONS = [
+  {
+    id: STUDY_ALGORITHMS.sm2,
+    label: 'SM2',
+    desc: '간격 반복 · 복습 일정 자동',
+    locked: false
+  },
+  {
+    id: STUDY_ALGORITHMS.simple,
+    label: '단순 암기',
+    desc: '외움 / 안외움만 기록',
+    locked: false
+  },
+  {
+    id: STUDY_ALGORITHMS.ml,
+    label: '머신러닝',
+    desc: 'Pro 전용 · 맞춤 복습',
+    locked: true
+  }
+];
 
 function MemorizationGameMode({
   decks,
@@ -53,6 +76,8 @@ function MemorizationGameMode({
   const [showExitSummary, setShowExitSummary] = useState(false);
   const [summaryMode, setSummaryMode] = useState('exit');
   const [reviewScope, setReviewScope] = useState(null); // null | 'all' | 'notMemorized'
+  const [studyAlgorithm, setStudyAlgorithm] = useState(STUDY_ALGORITHMS.simple);
+  const [sm2Session, setSm2Session] = useState({ correct: 0, wrong: 0, hesitant: 0 });
   const [selectedMcqIndex, setSelectedMcqIndex] = useState(null);
   const [showMcqHint, setShowMcqHint] = useState(false);
   const [hideImages, setHideImages] = useState(() => {
@@ -64,6 +89,8 @@ function MemorizationGameMode({
   });
   const [shuffleOrder, setShuffleOrder] = useState(true);
   const [isFavorite, setIsFavorite] = useState(false);
+  /** word 카드: 발음·뜻·예문 뜻 개별 공개 */
+  const [wordRevealed, setWordRevealed] = useState(() => new Set());
 
   useEffect(() => {
     async function loadPacks() {
@@ -114,6 +141,11 @@ function MemorizationGameMode({
       setShuffleOrder(so);
     }
 
+    const algo = prefs?.studyAlgorithm;
+    if (algo === STUDY_ALGORITHMS.sm2 || algo === STUDY_ALGORITHMS.simple) {
+      setStudyAlgorithm(algo);
+    }
+
     deferMemPrefsWriteRef.current = true;
     hydratedOnceRef.current = true;
   }, [decks, packsByDeck, phase, prefsGateOpen]);
@@ -124,8 +156,14 @@ function MemorizationGameMode({
       deferMemPrefsWriteRef.current = false;
       return;
     }
-    writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages, shuffleOrder });
-  }, [phase, prefsGateOpen, selectedPackIds, reviewScope, hideImages, shuffleOrder]);
+    writeMemGameSelectPrefs({
+      selectedPackIds,
+      reviewScope,
+      studyAlgorithm,
+      hideImages,
+      shuffleOrder
+    });
+  }, [phase, prefsGateOpen, selectedPackIds, reviewScope, studyAlgorithm, hideImages, shuffleOrder]);
 
   useEffect(() => {
     if (!resumeRequested) {
@@ -179,7 +217,12 @@ function MemorizationGameMode({
         setDeckExpandedById(expanded);
         setSelectedPackIds(session.selectedPackIds);
         setReviewScope(session.reviewScope);
+        const sessionAlgo = session.studyAlgorithm;
+        if (sessionAlgo === STUDY_ALGORITHMS.sm2 || sessionAlgo === STUDY_ALGORITHMS.simple) {
+          setStudyAlgorithm(sessionAlgo);
+        }
         setHideImages(session.hideImages === true);
+        setSm2Session({ correct: 0, wrong: 0, hesitant: 0 });
         setCards(ordered);
         setIndex(idx);
         setPhase('play');
@@ -222,7 +265,13 @@ function MemorizationGameMode({
     setSelectedMcqIndex(null);
     setShowMcqHint(false);
     setShowClozeHint(false);
-  }, [index, phase]);
+
+    if (phase !== 'play' || !currentCard || currentCard.card_type !== 'word') {
+      setWordRevealed(new Set());
+      return;
+    }
+    setWordRevealed(new Set());
+  }, [index, phase, currentCard?.id, currentCard?.card_type]);
 
   useEffect(() => {
     if (!flash) return;
@@ -276,15 +325,19 @@ function MemorizationGameMode({
         const packCards = await cardAPI.getByPackId(packId);
         loaded.push(...packCards);
       }
-      const filtered = reviewScope === 'notMemorized'
-        ? loaded.filter((card) => card.memorization_status === 0)
-        : loaded;
+      const filtered = studyAlgorithm === STUDY_ALGORITHMS.sm2
+        ? loaded.filter((card) => isCardDueForSm2Review(card))
+        : reviewScope === 'notMemorized'
+          ? loaded.filter((card) => card.memorization_status === 0)
+          : loaded;
 
       if (filtered.length === 0) {
         alert(
-          reviewScope === 'notMemorized'
-            ? '선택한 팩에 "안외움" 상태 카드가 없습니다.'
-            : '선택한 팩에 카드가 없습니다.'
+          studyAlgorithm === STUDY_ALGORITHMS.sm2
+            ? '선택한 팩에 복습 예정 카드가 없습니다.'
+            : reviewScope === 'notMemorized'
+              ? '선택한 팩에 "안외움" 상태 카드가 없습니다.'
+              : '선택한 팩에 카드가 없습니다.'
         );
         return;
       }
@@ -293,6 +346,7 @@ function MemorizationGameMode({
       const ordered = shuffleOrder
         ? [...filtered].sort(() => Math.random() - 0.5)
         : [...filtered];
+      setSm2Session({ correct: 0, wrong: 0, hesitant: 0 });
       setCards(ordered);
       setIndex(0);
       setPhase('play');
@@ -323,9 +377,57 @@ function MemorizationGameMode({
     return currentCard.front;
   };
 
+  const revealWordField = (key) => {
+    setWordRevealed((prev) => new Set(prev).add(key));
+  };
+
+  const renderWordRevealRow = (key, lineClass, label, text) => {
+    if (!text) return null;
+    if (wordRevealed.has(key)) {
+      return (
+        <div className={`mem-mode-word-note-line mem-note-row ${lineClass}`} key={key}>
+          <span className="mem-mode-word-note-text">{text}</span>
+        </div>
+      );
+    }
+    return (
+      <button
+        key={key}
+        type="button"
+        className="mem-mode-word-blank mem-note-row"
+        onClick={() => revealWordField(key)}
+        aria-label={`${label} 공개`}
+      >
+        <span className="mem-mode-word-blank-label">{label}</span>
+        <span className="mem-mode-word-blank-slot" aria-hidden="true" />
+      </button>
+    );
+  };
+
+  const renderWordMemContent = () => {
+    if (!currentCard || currentCard.card_type !== 'word') return null;
+    const word = (currentCard.word || currentCard.front || '').trim();
+    const pronounce = (currentCard.pronounce || '').trim();
+    const mean = (currentCard.mean || '').trim();
+    const example = (currentCard.example || '').trim();
+    const exampleMean = (currentCard.example_mean || '').trim();
+
+    return (
+      <div className="mem-mode-word-note-stack">
+        <div className="mem-mode-word-note-line mem-note-row mem-mode-word-note-line--head">
+          <span className="mem-mode-word-note-text">{word}</span>
+        </div>
+        {renderWordRevealRow('pronounce', 'mem-mode-word-note-line--pronounce', '발음', pronounce)}
+        {renderWordRevealRow('mean', 'mem-mode-word-note-line--mean', '뜻', mean)}
+        {renderWordRevealRow('example', 'mem-mode-word-note-line--example', '예문', example)}
+        {renderWordRevealRow('example_mean', 'mem-mode-word-note-line--example-mean', '예문 뜻', exampleMean)}
+      </div>
+    );
+  };
+
   const renderCardSubText = () => {
     if (!currentCard) return '';
-    if (currentCard.card_type === 'word') return currentCard.mean || '';
+    if (currentCard.card_type === 'word') return '';
     if (currentCard.card_type === 'clozeRich') return '';
     if (currentCard.card_type === 'multipleChoice') {
       try {
@@ -415,17 +517,36 @@ function MemorizationGameMode({
     if (!currentCard || saving) return;
     setSaving(true);
     try {
-      const updated = await cardAPI.setMemorizationStatus(currentCard.id, status);
-      const nextStatus = updated && typeof updated.memorization_status === 'number'
-        ? updated.memorization_status
-        : status;
-      setCards((prev) => prev.map((c, i) => (
-        i === index ? { ...c, memorization_status: nextStatus } : c
-      )));
-      setFlash({
-        text: status === 1 ? '외움 저장됨' : '안외움 저장됨',
-        kind: status === 1 ? 'ok' : 'bad'
-      });
+      if (studyAlgorithm === STUDY_ALGORITHMS.sm2) {
+        const quality = status;
+        const updated = await cardAPI.review(currentCard.id, quality);
+        setCards((prev) => prev.map((c, i) => (i === index ? { ...c, ...updated } : c)));
+        setSm2Session((prev) => ({
+          correct: prev.correct + (quality === 1 ? 1 : 0),
+          wrong: prev.wrong + (quality === 0 ? 1 : 0),
+          hesitant: prev.hesitant + (quality === 2 ? 1 : 0)
+        }));
+        setFlash({
+          text: quality === 1
+            ? `정답 · ${formatSm2IntervalDays(updated?.interval)} 복습`
+            : quality === 2
+              ? `애매함 · ${formatSm2IntervalDays(updated?.interval)} 복습`
+              : '모름 · 오늘 다시 복습',
+          kind: quality === 0 ? 'bad' : quality === 2 ? 'neutral' : 'ok'
+        });
+      } else {
+        const updated = await cardAPI.setMemorizationStatus(currentCard.id, status);
+        const nextStatus = updated && typeof updated.memorization_status === 'number'
+          ? updated.memorization_status
+          : status;
+        setCards((prev) => prev.map((c, i) => (
+          i === index ? { ...c, memorization_status: nextStatus } : c
+        )));
+        setFlash({
+          text: status === 1 ? '외움 저장됨' : '안외움 저장됨',
+          kind: status === 1 ? 'ok' : 'bad'
+        });
+      }
       if (onStatusChanged) onStatusChanged();
       if (index < cards.length - 1) {
         setIndex((prev) => prev + 1);
@@ -434,8 +555,8 @@ function MemorizationGameMode({
         setShowExitSummary(true);
       }
     } catch (err) {
-      console.error('[MemorizationGameMode] setMemorizationStatus 실패:', err);
-      alert('상태 저장에 실패했어요. 콘솔을 확인해주세요.');
+      console.error('[MemorizationGameMode] 답변 저장 실패:', err);
+      alert('저장에 실패했어요. 콘솔을 확인해주세요.');
     } finally {
       setSaving(false);
     }
@@ -484,6 +605,7 @@ function MemorizationGameMode({
     writeMemorizationSession({
       selectedPackIds,
       reviewScope,
+      studyAlgorithm,
       hideImages,
       cardIds: cards.map((c) => c.id),
       currentIndex: index
@@ -500,6 +622,20 @@ function MemorizationGameMode({
   };
 
   const showPlayChrome = phase === 'play' && cards.length > 0;
+  const isSm2Mode = studyAlgorithm === STUDY_ALGORITHMS.sm2;
+  const algoStartLabel = isSm2Mode ? 'SM2' : '단순 암기';
+  const sm2CardMetrics = currentCard && isSm2Mode ? {
+    interval: currentCard.interval ?? 1,
+    ef: Number(currentCard.ease_factor ?? 2.5).toFixed(1)
+  } : null;
+
+  const hasStudyCardImage = !hideImages && !!currentImagePath;
+  const isWordCardSolo = phase === 'play' && currentCard?.card_type === 'word' && !hasStudyCardImage;
+
+  const handleAlgoSelect = (algoId, locked) => {
+    if (locked) return;
+    setStudyAlgorithm(algoId);
+  };
 
   return (
     <div className="game-mode-screen mem-mode-screen">
@@ -528,56 +664,103 @@ function MemorizationGameMode({
 
       {phase === 'select' ? (
         <div className="mem-mode-scroll">
-          <div className="mem-mode-inner">
+          <div className="mem-mode-inner mem-mode-inner--study">
             <div className="mem-mode-select-panel">
               <div className="mem-mode-select-title-row">
-                <h3>팩 선택</h3>
-                <span className="mem-mode-select-hint">복수 선택 가능</span>
+                <h3>암기 테스트</h3>
+                <span className="mem-mode-select-hint">팩 선택 · 복수 선택 가능</span>
               </div>
 
               <div className="mem-mode-select-shell mem-note-paper">
                 <div className="mem-note-paper-margin" aria-hidden="true" />
                 <div className="mem-note-paper-rows">
-                  <div className="mem-note-row mem-mode-scope-row">
-                    <div className="mem-mode-scope-select">
-                      <button
-                        type="button"
-                        className={`mem-mode-scope-btn ${reviewScope === 'all' ? 'active' : ''}`}
-                        onClick={() => setReviewScope('all')}
-                      >
-                        전체 카드
-                      </button>
-                      <button
-                        type="button"
-                        className={`mem-mode-scope-btn ${reviewScope === 'notMemorized' ? 'active' : ''}`}
-                        onClick={() => setReviewScope('notMemorized')}
-                      >
-                        안외움만
-                      </button>
+                  <section className="mem-mode-select-section">
+                    <h4 className="mem-mode-select-section-title">알고리즘</h4>
+                    <div className="mem-mode-algo-grid" role="radiogroup" aria-label="학습 알고리즘">
+                      {ALGO_OPTIONS.map((opt) => {
+                        const selected = studyAlgorithm === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            disabled={opt.locked}
+                            className={`mem-mode-algo-card${selected ? ' is-selected' : ''}${opt.locked ? ' is-locked' : ''}`}
+                            onClick={() => handleAlgoSelect(opt.id, opt.locked)}
+                          >
+                            {opt.locked ? (
+                              <span className="mem-mode-algo-lock" aria-hidden title="Pro 전용">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                                </svg>
+                              </span>
+                            ) : null}
+                            <span className="mem-mode-algo-label">{opt.label}</span>
+                            <span className="mem-mode-algo-desc">{opt.desc}</span>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
-                  {!reviewScope && (
-                    <div className="mem-note-row mem-mode-scope-help">시작 전에 학습 범위를 선택해주세요.</div>
+                  </section>
+
+                  {studyAlgorithm === STUDY_ALGORITHMS.sm2 ? (
+                    <div className="mem-note-row mem-mode-sm2-hint">
+                      SM2: 복습 일정이 된 카드만 불러옵니다. (단순 암기의 「전체/안외움」 필터는 사용하지 않습니다.)
+                    </div>
+                  ) : (
+                    <>
+                      <section className="mem-mode-select-section mem-mode-select-section--compact">
+                        <h4 className="mem-mode-select-section-title">학습 범위</h4>
+                        <div className="mem-note-row mem-mode-scope-row">
+                          <div className="mem-mode-scope-select">
+                            <button
+                              type="button"
+                              className={`mem-mode-scope-btn ${reviewScope === 'all' ? 'active' : ''}`}
+                              onClick={() => setReviewScope('all')}
+                            >
+                              전체 카드
+                            </button>
+                            <button
+                              type="button"
+                              className={`mem-mode-scope-btn ${reviewScope === 'notMemorized' ? 'active' : ''}`}
+                              onClick={() => setReviewScope('notMemorized')}
+                            >
+                              안외움만
+                            </button>
+                          </div>
+                        </div>
+                        {!reviewScope && (
+                          <div className="mem-note-row mem-mode-scope-help">시작 전에 학습 범위를 선택해주세요.</div>
+                        )}
+                      </section>
+                    </>
                   )}
 
-                  <label className="mem-note-row mem-mode-text-only-toggle">
-                    <input
-                      type="checkbox"
-                      checked={hideImages}
-                      onChange={(e) => setHideImages(e.target.checked)}
-                    />
-                    <span>사진 없이 (글·문제·힌트만)</span>
-                  </label>
+                  <section className="mem-mode-select-section mem-mode-select-section--compact">
+                    <h4 className="mem-mode-select-section-title">옵션</h4>
+                    <label className="mem-note-row mem-mode-text-only-toggle">
+                      <input
+                        type="checkbox"
+                        checked={hideImages}
+                        onChange={(e) => setHideImages(e.target.checked)}
+                      />
+                      <span>사진 없이 (글·문제·힌트만)</span>
+                    </label>
 
-                  <label className="mem-note-row mem-mode-text-only-toggle">
-                    <input
-                      type="checkbox"
-                      checked={!shuffleOrder}
-                      onChange={(e) => setShuffleOrder(!e.target.checked)}
-                    />
-                    <span>순서대로 (섞지 않기)</span>
-                  </label>
+                    <label className="mem-note-row mem-mode-text-only-toggle">
+                      <input
+                        type="checkbox"
+                        checked={!shuffleOrder}
+                        onChange={(e) => setShuffleOrder(!e.target.checked)}
+                      />
+                      <span>순서대로 (섞지 않기)</span>
+                    </label>
+                  </section>
 
+                  <section className="mem-mode-select-section mem-mode-select-section--packs">
+                    <h4 className="mem-mode-select-section-title">팩</h4>
                   {decks.map((deck) => {
                     const expanded = !!deckExpandedById[deck.id];
                     return (
@@ -611,19 +794,26 @@ function MemorizationGameMode({
                       </div>
                     );
                   })}
+                  </section>
                 </div>
 
                 <div className="mem-mode-select-actions">
                   <button
                     className="mem-mode-primary-btn"
-                    disabled={loading || selectedPackIds.length === 0 || !reviewScope}
+                    disabled={
+                      loading
+                      || selectedPackIds.length === 0
+                      || (studyAlgorithm !== STUDY_ALGORITHMS.sm2 && !reviewScope)
+                    }
                     onClick={loadSelectedCards}
                   >
                     {loading
                       ? '로딩 중...'
-                      : reviewScope === 'notMemorized'
-                        ? `시작 · 안외움만 · ${selectedPackIds.length}개 팩`
-                        : `시작 · 전체 · ${selectedPackIds.length}개 팩`}
+                      : studyAlgorithm === STUDY_ALGORITHMS.sm2
+                        ? `시작 · SM2 · 복습 예정 · ${selectedPackIds.length}팩`
+                        : reviewScope === 'notMemorized'
+                          ? `시작 · 단순 암기 · 안외움만 · ${selectedPackIds.length}팩`
+                          : `시작 · 단순 암기 · 전체 · ${selectedPackIds.length}팩`}
                   </button>
                 </div>
               </div>
@@ -642,14 +832,40 @@ function MemorizationGameMode({
       ) : (
         <>
           <div className="mem-mode-scroll">
-            <div className="mem-mode-inner">
-              <div className="mem-mode-stats-bar">
-                <span className="mem-mode-stat is-ok">외움 {stats.memorized}</span>
-                <span className="mem-mode-stat is-bad">안외움 {stats.notMemorized}</span>
-                <span className="mem-mode-stat is-neutral">미지정 {stats.untouched}</span>
+            <div className={`mem-mode-inner mem-mode-inner--study${isWordCardSolo ? ' mem-mode-inner--word-solo' : ''}`}>
+              <div className={`mem-mode-stats-bar${isSm2Mode ? ' mem-mode-stats-bar--sm2' : ''}`}>
+                {isSm2Mode ? (
+                  <>
+                    <div className="mem-mode-stats-main">
+                      <span className="mem-mode-stat is-ok">정답 {sm2Session.correct}</span>
+                      <span className="mem-mode-stat is-neutral">애매 {sm2Session.hesitant}</span>
+                      <span className="mem-mode-stat is-bad">오답 {sm2Session.wrong}</span>
+                    </div>
+                    {sm2CardMetrics && (
+                      <div className="mem-mode-sm2-metrics" aria-label="현재 카드 SM2 지표">
+                        <div className="mem-mode-sm2-metric-pill" role="group">
+                          <span className="mem-mode-sm2-metric-label">다음 복습</span>
+                          <span className="mem-mode-sm2-metric-value">{sm2CardMetrics.interval}일 뒤</span>
+                        </div>
+                        <div className="mem-mode-sm2-metric-pill" role="group">
+                          <span className="mem-mode-sm2-metric-label">난이도 계수</span>
+                          <span className="mem-mode-sm2-metric-value" title="ease factor">
+                            {sm2CardMetrics.ef}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="mem-mode-stat is-ok">외움 {stats.memorized}</span>
+                    <span className="mem-mode-stat is-bad">안외움 {stats.notMemorized}</span>
+                    <span className="mem-mode-stat is-neutral">미지정 {stats.untouched}</span>
+                  </>
+                )}
               </div>
 
-              {currentStatus && (
+              {!isSm2Mode && currentStatus && (
               <div className="mem-mode-progress-row">
                   <span className={`mem-mode-status-chip is-${currentStatus.kind}`}>
                     {currentStatus.text}
@@ -659,7 +875,14 @@ function MemorizationGameMode({
 
               <div className="mem-mode-card-body mem-note-paper mem-note-paper--play">
                 <div className="mem-note-paper-margin" aria-hidden="true" />
-                <div className={`mem-note-paper-rows mem-mode-content-wrap ${(!hideImages && currentImagePath) ? 'has-image' : ''}`}>
+                <div
+                  className={[
+                    'mem-note-paper-rows',
+                    'mem-mode-content-wrap',
+                    hasStudyCardImage ? 'has-image' : '',
+                    isWordCardSolo ? 'mem-mode-content-wrap--word-solo' : ''
+                  ].filter(Boolean).join(' ')}
+                >
                   {!hideImages && currentImagePath && (
                     <div className="mem-mode-image-side">
                       <img
@@ -670,17 +893,21 @@ function MemorizationGameMode({
                     </div>
                   )}
 
-                  <div className="mem-mode-content-side">
-                    <div className={`mem-mode-main-text mem-note-row ${currentCard?.card_type === 'multipleChoice' ? 'is-mcq' : ''}`}>
-                      {currentCard?.card_type === 'multipleChoice' && mcq ? (
-                        <RichDocInline
-                          doc={mcq.questionDoc}
-                          plainFallback={mcq.question || currentCard.front}
-                        />
-                      ) : (
-                        renderCardMainText()
-                      )}
-                    </div>
+                  <div className={`mem-mode-content-side${currentCard?.card_type === 'word' ? ' mem-mode-content-side--word' : ''}`}>
+                    {currentCard?.card_type === 'word' ? (
+                      renderWordMemContent()
+                    ) : (
+                      <>
+                        <div className={`mem-mode-main-text mem-note-row ${currentCard?.card_type === 'multipleChoice' ? 'is-mcq' : ''}`}>
+                          {currentCard?.card_type === 'multipleChoice' && mcq ? (
+                            <RichDocInline
+                              doc={mcq.questionDoc}
+                              plainFallback={mcq.question || currentCard.front}
+                            />
+                          ) : (
+                            renderCardMainText()
+                          )}
+                        </div>
 
                     {currentCard?.card_type === 'clozeRich' ? (
                       <>
@@ -750,6 +977,8 @@ function MemorizationGameMode({
                         <div className="mem-mode-sub-text">{renderCardSubText()}</div>
                       )
                     )}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -761,20 +990,30 @@ function MemorizationGameMode({
           )}
 
           <div className="mem-mode-footer">
-            <div className="mem-mode-answer-btns">
+            <div className={`mem-mode-answer-btns${isSm2Mode ? ' mem-mode-answer-btns--sm2' : ''}`}>
               <button
                 className="mem-mode-answer-btn wrong"
                 onClick={() => handleSetStatus(0)}
                 disabled={saving}
               >
-                안외움
+                {isSm2Mode ? '모름' : '안외움'}
               </button>
+              {isSm2Mode && (
+                <button
+                  type="button"
+                  className="mem-mode-answer-btn hesitant"
+                  onClick={() => handleSetStatus(2)}
+                  disabled={saving}
+                >
+                  애매
+                </button>
+              )}
               <button
                 className="mem-mode-answer-btn correct"
                 onClick={() => handleSetStatus(1)}
                 disabled={saving}
               >
-                외움
+                {isSm2Mode ? '알고 있음' : '외움'}
               </button>
             </div>
             <div className="mem-mode-save-exit-row">

@@ -1,7 +1,7 @@
 export const MEM_SESSION_STORAGE_KEY = 'memGameMode_session';
 
 /**
- * { v, selectedPackIds, reviewScope, hideImages, cardIds, currentIndex, savedAt? }
+ * { v, selectedPackIds, reviewScope, studyAlgorithm?, hideImages, cardIds, currentIndex, savedAt? }
  */
 export function readMemorizationSession() {
   try {

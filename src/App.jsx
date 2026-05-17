@@ -582,7 +582,6 @@ function App() {
           onDeckSelect={handleDeckSelect}
           onStartGame={handleStartGame}
           onStartMemorizationGame={handleStartMemorizationGame}
-          onMemorizationViewClick={handleMemorizationViewClick}
           onStoreClick={() => console.log('상점 메뉴 클릭')}
           onLogoClick={handleGoToDashboard}
           onDeckEdit={handleDeckEditClick}

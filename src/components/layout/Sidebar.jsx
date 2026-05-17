@@ -1,6 +1,17 @@
 import React from 'react';
 
-function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onStartMemorizationGame, onMemorizationViewClick, onLogoClick, onDeckEdit, onDeckAdd, onFavoritesClick, deckMemorizationStats = {} }) {
+function Sidebar({
+  decks,
+  selectedDeckId,
+  onDeckSelect,
+  onStartGame,
+  onStartMemorizationGame,
+  onLogoClick,
+  onDeckEdit,
+  onDeckAdd,
+  onFavoritesClick,
+  deckMemorizationStats = {}
+}) {
 
   const handleEditClick = (e, deckId) => {
     e.stopPropagation();
@@ -57,10 +68,13 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onStartMemo
         <div className="file-item add-deck-item" onClick={handleAddDeckClick}>
           <span className="add-deck-text">+ Deck 추가</span>
         </div>
+      </div>
+
+      <div className="sidebar-section">
+        <div className="section-title">학습</div>
         <div
           className="file-item game-mode-item"
           onClick={() => {
-            // 덱이 있으면 게임모드 시작, 없으면 알림
             if (decks && decks.length > 0) {
               if (onStartGame) {
                 onStartGame();
@@ -70,7 +84,7 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onStartMemo
             }
           }}
         >
-          <span className="game-mode-text">게임모드</span>
+          <span className="game-mode-text">게임 모드</span>
         </div>
         <div
           className="file-item game-mode-item"
@@ -84,17 +98,7 @@ function Sidebar({ decks, selectedDeckId, onDeckSelect, onStartGame, onStartMemo
             }
           }}
         >
-          <span className="game-mode-text">암기 게임모드</span>
-        </div>
-        <div
-          className={`file-item ${selectedDeckId === 'memorization-status' ? 'active' : ''}`}
-          onClick={() => {
-            if (onMemorizationViewClick) {
-              onMemorizationViewClick();
-            }
-          }}
-        >
-          <span className="deck-name">암기 상태 보기</span>
+          <span className="game-mode-text">암기 테스트</span>
         </div>
       </div>
 

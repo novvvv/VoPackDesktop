@@ -24,17 +24,15 @@ function updateEaseFactor_5Step(currentEF, quality) {
 /**
  * -- Ease Factor Update Helper Method (2단계 버전) --
  * 
- * Quality: 0 (모름), 1 (정답)
- * 옵션 2: 기존 SM2 공식 활용 (quality=0 → 기존 quality=2, quality=1 → 기존 quality=4)
+ * Quality: 0 (모름), 1 (정답), 2 (애매함)
+ * 기존 5단계 매핑: 0→2, 2→3, 1→4
  */
 function updateEaseFactor(currentEF, quality) {
-  // Quality 유효성 검사 (0 또는 1만 허용)
-  if (quality !== 0 && quality !== 1) {
-    throw new Error('Quality must be 0 (모름) or 1 (정답)');
+  if (quality !== 0 && quality !== 1 && quality !== 2) {
+    throw new Error('Quality must be 0 (모름), 1 (정답), or 2 (애매함)');
   }
 
-  // 기존 SM2 공식 활용: quality=0 → 기존 quality=2, quality=1 → 기존 quality=4
-  const mappedQuality = quality === 0 ? 2 : 4;
+  const mappedQuality = quality === 0 ? 2 : quality === 1 ? 4 : 3;
   
   // 기존 SM2 공식 사용
   const newEF = currentEF + (0.1 - (5 - mappedQuality) * (0.08 + (5 - mappedQuality) * 0.02));
@@ -110,43 +108,40 @@ function calculateSM2_5Step(card, quality) {
 /**
  * SM2 알고리즘으로 카드 복습 결과 계산 (2단계 버전)
  * 
- * Quality: 0 (모름), 1 (정답)
+ * Quality: 0 (모름), 1 (정답), 2 (애매함 — 어렵게 맞춤)
  */
 function calculateSM2(card, quality) {
-  // Quality 유효성 검사 (0 또는 1만 허용)
-  if (quality !== 0 && quality !== 1) {
-    throw new Error('Quality must be 0 (모름) or 1 (정답)');
+  if (quality !== 0 && quality !== 1 && quality !== 2) {
+    throw new Error('Quality must be 0 (모름), 1 (정답), or 2 (애매함)');
   }
 
-  // Ease Factor 업데이트 (기존 EF 값 유지하면서 업데이트)
   let newEaseFactor = updateEaseFactor(card.ease_factor || 2.5, quality);
 
-  // Interval 및 Repetitions 계산
   let newInterval;
   let newRepetitions;
 
   if (quality === 0) {
-    // 모름: 처음부터 다시 시작
     newInterval = 1;
     newRepetitions = 0;
   } else {
-    // 정답: 정상 진행
     const currentInterval = card.interval || 1;
     const currentRepetitions = card.repetitions || 0;
-    
+
     newInterval = calculateInterval(currentInterval, currentRepetitions, newEaseFactor);
     newRepetitions = currentRepetitions + 1;
+
+    // 애매함: 간격을 절반으로 줄여 더 빨리 재복습
+    if (quality === 2) {
+      newInterval = Math.max(1, Math.round(newInterval * 0.5));
+    }
   }
 
-  // 다음 복습 시간 계산
   const now = new Date();
   const nextReviewAt = new Date(now);
-  
+
   if (quality === 0) {
-    // 모름: 세션 종료 후 바로 복습 가능하도록 현재 시간으로 설정
-    // (세션 중에는 배열에 추가하지 않으므로 세션 종료 후 다시 학습하면 나옴)
+    // 모름: 즉시 재복습 가능
   } else {
-    // 정답: interval 일 후로 설정
     nextReviewAt.setDate(nextReviewAt.getDate() + newInterval);
   }
 

@@ -1,8 +1,20 @@
 /**
- * 암기 게임 모드 — 팩 선택 화면 설정 로컬 저장 (팩, 범위, 사진 표시)
+ * 암기 테스트 — 팩 선택 화면 설정 로컬 저장
  */
 const PREFS_KEY = 'memGameMode_selectPrefs_v1';
 const LEGACY_HIDE_KEY = 'memGameMode_hideImages';
+
+export const STUDY_ALGORITHMS = {
+  sm2: 'sm2',
+  simple: 'simple',
+  ml: 'ml'
+};
+
+export function isValidStudyAlgorithm(value) {
+  return value === STUDY_ALGORITHMS.sm2
+    || value === STUDY_ALGORITHMS.simple
+    || value === STUDY_ALGORITHMS.ml;
+}
 
 export function readMemGameSelectPrefs() {
   try {
@@ -16,6 +28,7 @@ export function readMemGameSelectPrefs() {
         data.reviewScope === 'all' || data.reviewScope === 'notMemorized'
           ? data.reviewScope
           : null,
+      studyAlgorithm: isValidStudyAlgorithm(data.studyAlgorithm) ? data.studyAlgorithm : null,
       hideImages: typeof data.hideImages === 'boolean' ? data.hideImages : null,
       shuffleOrder: typeof data.shuffleOrder === 'boolean' ? data.shuffleOrder : null
     };
@@ -24,11 +37,18 @@ export function readMemGameSelectPrefs() {
   }
 }
 
-export function writeMemGameSelectPrefs({ selectedPackIds, reviewScope, hideImages, shuffleOrder }) {
+export function writeMemGameSelectPrefs({
+  selectedPackIds,
+  reviewScope,
+  studyAlgorithm,
+  hideImages,
+  shuffleOrder
+}) {
   try {
     const payload = {
       selectedPackIds: Array.isArray(selectedPackIds) ? [...new Set(selectedPackIds)] : [],
       reviewScope: reviewScope === 'all' || reviewScope === 'notMemorized' ? reviewScope : null,
+      studyAlgorithm: isValidStudyAlgorithm(studyAlgorithm) ? studyAlgorithm : null,
       hideImages: !!hideImages,
       shuffleOrder: shuffleOrder !== false
     };

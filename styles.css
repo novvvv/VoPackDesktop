@@ -215,28 +215,31 @@
     cursor: pointer;
 }
 
-/* 연속 줄 전체가 코드인 경우 <pre> 블록 (Notion / Linear 스타일) */
 .rich-doc-inline {
     display: inline-block;
     max-width: 100%;
     vertical-align: top;
 }
 
-/* 코드 문단(<pre>) — 노트 줄에 그대로 얹힘. 줄마다 밑줄 그려서 정렬 유지 */
+/* 연속 줄 전체가 코드인 경우 <pre> — 노트지 톤 + highlight.js */
 .rich-code-block {
-    margin: 0;
+    margin: 12px 0;
     padding: 0;
     border: 0;
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
     max-width: 100%;
-    overflow: visible;
+    overflow-x: auto;
+}
+
+.rich-code-block--hljs {
+    background: var(--rich-code-block-bg);
+    border: 1px solid var(--rich-code-block-border);
+    border-radius: 6px;
+    box-shadow: var(--rich-code-block-shadow);
 }
 
 .rich-code-block__inner {
     display: block;
-    padding: 0;
+    padding: 14px 16px 16px;
     margin: 0;
     font-family:
         ui-monospace,
@@ -245,28 +248,116 @@
         Menlo,
         Consolas,
         monospace;
-    font-size: 0.92em;
-    line-height: 1.85;
+    font-size: 13px;
+    line-height: 1.55;
     letter-spacing: 0;
-    color: var(--text-primary);
+    color: var(--rich-code-block-fg);
     white-space: pre-wrap;
     overflow-x: auto;
     tab-size: 2;
+    border-radius: 0;
+    background-color: transparent;
     background-image: repeating-linear-gradient(
         to bottom,
         transparent 0,
-        transparent calc(1.85em - 1px),
-        var(--rich-note-line) calc(1.85em - 1px),
-        var(--rich-note-line) 1.85em
+        transparent calc(1.55em - 1px),
+        var(--rich-code-block-line) calc(1.55em - 1px),
+        var(--rich-code-block-line) 1.55em
     );
-    background-size: 100% 1.85em;
+    background-size: 100% 1.55em;
     background-repeat: repeat;
     background-position: 0 0;
-    border-radius: 0;
 }
 
-[data-theme="dark"] .rich-code-block__inner {
-    color: #f7f7f7;
+.rich-code-block__hl {
+    color: inherit;
+}
+
+/* highlight.js — 노트 잉크 팔레트 (colors.css 변수) */
+.rich-code-block__hl .hljs-comment,
+.rich-code-block__hl .hljs-quote {
+    color: var(--hljs-note-comment);
+    font-style: italic;
+}
+
+.rich-code-block__hl .hljs-keyword,
+.rich-code-block__hl .hljs-selector-tag,
+.rich-code-block__hl .hljs-literal,
+.rich-code-block__hl .hljs-section,
+.rich-code-block__hl .hljs-link,
+.rich-code-block__hl .hljs-meta .hljs-keyword {
+    color: var(--hljs-note-keyword);
+}
+
+.rich-code-block__hl .hljs-number,
+.rich-code-block__hl .hljs-symbol,
+.rich-code-block__hl .hljs-bullet {
+    color: var(--hljs-note-number);
+}
+
+.rich-code-block__hl .hljs-string,
+.rich-code-block__hl .hljs-attr,
+.rich-code-block__hl .hljs-addition,
+.rich-code-block__hl .hljs-template-variable,
+.rich-code-block__hl .hljs-template-tag {
+    color: var(--hljs-note-string);
+}
+
+.rich-code-block__hl .hljs-title,
+.rich-code-block__hl .hljs-built_in,
+.rich-code-block__hl .hljs-type,
+.rich-code-block__hl .hljs-class .hljs-title {
+    color: var(--hljs-note-title);
+}
+
+.rich-code-block__hl .hljs-function .hljs-title,
+.rich-code-block__hl .hljs-title.function_,
+.rich-code-block__hl .hljs-title.class_,
+.rich-code-block__hl .hljs-title.class_.inherited__ {
+    color: var(--hljs-note-function);
+}
+
+.rich-code-block__hl .hljs-variable,
+.rich-code-block__hl .hljs-params,
+.rich-code-block__hl .hljs-deletion {
+    color: var(--hljs-note-variable);
+}
+
+.rich-code-block__hl .hljs-meta,
+.rich-code-block__hl .hljs-doctag,
+.rich-code-block__hl .hljs-formula {
+    color: var(--hljs-note-meta);
+}
+
+.rich-code-block__hl .hljs-subst,
+.rich-code-block__hl .hljs-regexp {
+    color: var(--hljs-note-subst);
+}
+
+.rich-code-block__hl .hljs-emphasis {
+    font-style: italic;
+}
+
+.rich-code-block__hl .hljs-strong {
+    font-weight: 700;
+}
+
+/* 코드 블록 안 빈칸 — 배경 톤에 맞춤 */
+.rich-code-block--hljs .rich-code-block__cloze--revealed {
+    color: var(--rich-code-block-fg);
+}
+
+.rich-code-block--hljs .rich-code-block__cloze--hidden {
+    border-bottom-color: color-mix(in srgb, var(--text-muted) 55%, var(--rich-code-block-bg));
+}
+
+.rich-code-block--hljs .rich-code-block__cloze--hidden:hover {
+    border-bottom-color: color-mix(in srgb, var(--text-secondary) 60%, var(--rich-code-block-bg));
+}
+
+.rich-code-block--hljs .rich-code-block__cloze--preview {
+    color: var(--rich-code-block-fg);
+    border-bottom-color: color-mix(in srgb, var(--text-muted) 50%, var(--rich-code-block-bg));
 }
 
 .rich-code-block__tok--bold {

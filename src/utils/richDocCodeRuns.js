@@ -8,7 +8,7 @@
  * @param {object[]} blocks - doc.blocks
  */
 
-function isWholeParagraphAllCode(block) {
+export function isWholeParagraphAllCode(block) {
   if (!block || block.type !== 'paragraph') return false;
   const segs = block.segments;
   if (!Array.isArray(segs) || segs.length === 0) return false;

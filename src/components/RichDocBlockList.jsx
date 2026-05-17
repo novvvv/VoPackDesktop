@@ -1,6 +1,7 @@
 import React from 'react';
 import { richSegClassName } from '../utils/richSegClasses';
 import { groupDocBlocksForCodeRuns } from '../utils/richDocCodeRuns';
+import { highlightCodeFragment } from '../utils/codeHighlight';
 
 /**
  * mode:
@@ -68,6 +69,54 @@ export function SegmentsInParagraph({
   });
 }
 
+function renderCodeClozeSpan({
+  bid,
+  si,
+  seg,
+  mode,
+  revealedClozeIds,
+  onRevealCloze
+}) {
+  const marks = Array.isArray(seg.marks) ? seg.marks : [];
+  const bold = marks.includes('bold');
+  const clozeId = seg.clozeId || `code-cloze-${bid}-${si}`;
+  const text = seg.text || '';
+
+  const isPreview = mode === 'preview';
+  const isPlain = mode === 'plain';
+  const isStudy = mode === 'study';
+  const revealed = isStudy ? revealedClozeIds.includes(clozeId) : true;
+  const show = isPreview || isPlain || revealed;
+
+  const tokParts = ['rich-code-block__tok', 'rich-code-block__cloze'];
+  if (isPreview) tokParts.push('rich-code-block__cloze--preview');
+  else if (revealed) tokParts.push('rich-code-block__cloze--revealed');
+  else tokParts.push('rich-code-block__cloze--hidden');
+  if (bold) tokParts.push('rich-code-block__tok--bold');
+
+  return (
+    <span
+      key={`code-cloze-${bid}-${si}`}
+      className={tokParts.join(' ')}
+      onClick={() => {
+        if (isStudy && !revealed && onRevealCloze) onRevealCloze(clozeId);
+      }}
+      title={
+        isPreview
+          ? '빈칸 (학습 시 가려짐)'
+          : isStudy
+            ? (revealed ? '정답 공개됨' : '클릭하면 정답 공개')
+            : undefined
+      }
+      data-placeholder={
+        !show ? '\u00A0'.repeat(Math.max(text.length, 4)) : undefined
+      }
+    >
+      {show ? text : '\u00A0'.repeat(Math.max(text.length, 4))}
+    </span>
+  );
+}
+
 export function CodeRunBlock({
   paragraphs,
   startBlockIndex,
@@ -77,76 +126,63 @@ export function CodeRunBlock({
   onRevealCloze
 }) {
   const wrapperClass = hasCloze
-    ? 'rich-code-block rich-code-block--cloze'
-    : 'rich-code-block';
+    ? 'rich-code-block rich-code-block--cloze rich-code-block--hljs'
+    : 'rich-code-block rich-code-block--hljs';
+
+  const flat = [];
+  paragraphs.forEach((para, pi) => {
+    const bid = startBlockIndex + pi;
+    if (pi > 0) flat.push({ kind: 'text', text: '\n' });
+    (para.segments || []).forEach((seg, si) => {
+      const marks = Array.isArray(seg.marks) ? seg.marks : [];
+      const isCloze = marks.includes('cloze');
+      if (isCloze) {
+        flat.push({ kind: 'cloze', bid, si, seg });
+      } else {
+        flat.push({ kind: 'text', text: seg.text || '' });
+      }
+    });
+  });
+
+  const children = [];
+  let textBuf = '';
+  let hlKey = 0;
+  const flushText = () => {
+    if (!textBuf) return;
+    const html = highlightCodeFragment(textBuf);
+    children.push(
+      <span
+        key={`coderun-hl-${hlKey++}`}
+        className="rich-code-block__hl"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+    textBuf = '';
+  };
+
+  flat.forEach((item) => {
+    if (item.kind === 'text') {
+      textBuf += item.text;
+    } else {
+      flushText();
+      children.push(
+        renderCodeClozeSpan({
+          bid: item.bid,
+          si: item.si,
+          seg: item.seg,
+          mode,
+          revealedClozeIds,
+          onRevealCloze
+        })
+      );
+    }
+  });
+  flushText();
 
   return (
     <pre className={wrapperClass}>
-      <code className="rich-code-block__inner">
-        {paragraphs.map((para, pi) => {
-          const bid = startBlockIndex + pi;
-          return (
-            <React.Fragment key={`coderun-ln-${bid}`}>
-              {pi > 0 ? '\n' : null}
-              {(para.segments || []).map((seg, si) => {
-                const marks = Array.isArray(seg.marks) ? seg.marks : [];
-                const bold = marks.includes('bold');
-                const isCloze = marks.includes('cloze');
-                const clozeId = seg.clozeId || `code-cloze-${bid}-${si}`;
-                const text = seg.text || '';
-
-                if (!isCloze) {
-                  return (
-                    <span
-                      key={`${bid}-${si}`}
-                      className={
-                        bold
-                          ? 'rich-code-block__tok rich-code-block__tok--bold'
-                          : 'rich-code-block__tok'
-                      }
-                    >
-                      {text}
-                    </span>
-                  );
-                }
-
-                const isPreview = mode === 'preview';
-                const isPlain = mode === 'plain';
-                const isStudy = mode === 'study';
-                const revealed = isStudy ? revealedClozeIds.includes(clozeId) : true;
-                const show = isPreview || isPlain || revealed;
-
-                const tokParts = ['rich-code-block__tok', 'rich-code-block__cloze'];
-                if (isPreview) tokParts.push('rich-code-block__cloze--preview');
-                else if (revealed) tokParts.push('rich-code-block__cloze--revealed');
-                else tokParts.push('rich-code-block__cloze--hidden');
-                if (bold) tokParts.push('rich-code-block__tok--bold');
-
-                return (
-                  <span
-                    key={`${bid}-${si}`}
-                    className={tokParts.join(' ')}
-                    onClick={() => {
-                      if (isStudy && !revealed && onRevealCloze) onRevealCloze(clozeId);
-                    }}
-                    title={
-                      isPreview
-                        ? '빈칸 (학습 시 가려짐)'
-                        : isStudy
-                          ? (revealed ? '정답 공개됨' : '클릭하면 정답 공개')
-                          : undefined
-                    }
-                    data-placeholder={
-                      !show ? '\u00A0'.repeat(Math.max(text.length, 4)) : undefined
-                    }
-                  >
-                    {show ? text : '\u00A0'.repeat(Math.max(text.length, 4))}
-                  </span>
-                );
-              })}
-            </React.Fragment>
-          );
-        })}
+      <code className="rich-code-block__inner hljs">
+        {children}
       </code>
     </pre>
   );

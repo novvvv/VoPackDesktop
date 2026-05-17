@@ -39,6 +39,23 @@
     /* 줄노트 표면 (클로즈 미리보기·편집·학습 본문 공통) */
     --rich-note-line: rgba(60, 56, 52, 0.09);
     --rich-note-margin: rgba(230, 118, 118, 0.22);
+
+    /* 코드 블록 — 노트지 톤 (연크림 + 잉크·먹물 색 하이라이트) */
+    --rich-code-block-bg: #f9f6f1;
+    --rich-code-block-border: #e8e4dc;
+    --rich-code-block-shadow: 0 1px 0 rgba(60, 56, 52, 0.04);
+    --rich-code-block-fg: #37352f;
+    --rich-code-block-line: rgba(60, 56, 52, 0.07);
+
+    --hljs-note-comment: #6f7a6a;
+    --hljs-note-keyword: #1a6b72;
+    --hljs-note-string: #a14c32;
+    --hljs-note-number: #5a6b5a;
+    --hljs-note-title: #6b5a2a;
+    --hljs-note-function: #7a5f2a;
+    --hljs-note-variable: #2f5f8f;
+    --hljs-note-meta: #7a4f7a;
+    --hljs-note-subst: #8b4a4a;
 }
 
 [data-theme="dark"] {
@@ -49,4 +66,21 @@
 
     --rich-note-line: rgba(255, 255, 255, 0.085);
     --rich-note-margin: rgba(255, 255, 255, 0.16);
+
+    /* 코드 블록 — 다크에서도 회지·잉크 느낌 (차가운 퓨어 블랙 X) */
+    --rich-code-block-bg: #232220;
+    --rich-code-block-border: rgba(255, 255, 255, 0.1);
+    --rich-code-block-shadow: none;
+    --rich-code-block-fg: #e8e6e1;
+    --rich-code-block-line: rgba(255, 255, 255, 0.06);
+
+    --hljs-note-comment: #8a9b86;
+    --hljs-note-keyword: #7ec8cf;
+    --hljs-note-string: #e0a080;
+    --hljs-note-number: #b5c9a8;
+    --hljs-note-title: #d4c48a;
+    --hljs-note-function: #e0d18a;
+    --hljs-note-variable: #9ec5f0;
+    --hljs-note-meta: #c9a8d4;
+    --hljs-note-subst: #e0a0a0;
 }

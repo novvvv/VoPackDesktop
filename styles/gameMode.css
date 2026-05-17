@@ -167,14 +167,12 @@ label.mem-note-row,
 
 /* 본문(놀이) 모드 노트지: padding 다소 여유 */
 .mem-note-paper--play {
-    padding: 22px 26px 22px 48px;
+    padding: 22px 28px 22px 32px;
     margin-top: 0;
 }
 
 .mem-note-paper--play .mem-note-paper-margin {
-    left: 30px;
-    top: 14px;
-    bottom: 14px;
+    display: none;
 }
 
 .mem-note-paper--play .mem-note-paper-rows {
@@ -1025,6 +1023,9 @@ label.mem-note-row,
 
 .mem-mode-scroll {
     flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
@@ -1033,26 +1034,174 @@ label.mem-note-row,
 .mem-mode-inner {
     max-width: 760px;
     margin: 0 auto;
-    padding: 56px 32px 64px;
+    padding: 32px 32px 48px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     text-align: left;
-    gap: 20px;
+    gap: 16px;
+    flex: 1 1 auto;
+    min-height: 0;
     background: transparent;
     border: none;
     border-radius: 0;
     box-shadow: none;
 }
 
-.mem-mode-inner:has(.mem-mode-content-wrap.has-image) {
-    max-width: 1080px;
+.mem-mode-inner.mem-mode-inner--study {
+    max-width: min(800px, 88vw);
+    width: 100%;
+}
+
+/* Word만·이미지 없음: :has() 미지원 환경 대비 .mem-mode-inner--word-solo 는 JSX에서 부착 */
+.mem-mode-inner.mem-mode-inner--study.mem-mode-inner--word-solo {
+    max-width: min(640px, 88vw);
+}
+
+.mem-mode-inner.mem-mode-inner--study.mem-mode-inner--word-solo .mem-mode-card-body {
+    flex: 1 1 auto;
+    margin-top: 4px;
+    margin-bottom: 0;
+    min-height: 0;
+    justify-content: center;
+    align-items: center;
+}
+
+.mem-mode-inner.mem-mode-inner--study.mem-mode-inner--word-solo .mem-mode-card-body:has(.mem-mode-content-side--word) {
+    justify-content: center;
+    align-items: center;
+}
+
+.mem-mode-inner.mem-mode-inner--study.mem-mode-inner--word-solo .mem-mode-content-wrap.mem-mode-content-wrap--word-solo {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-width: min(640px, 88vw);
+}
+
+.mem-mode-inner.mem-mode-inner--study.mem-mode-inner--word-solo .mem-mode-content-side--word {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-width: min(640px, 88vw);
+}
+
+.mem-mode-inner.mem-mode-inner--study.mem-mode-inner--word-solo .mem-note-paper--play .mem-note-paper-rows.mem-mode-content-wrap--word-solo {
+    flex: 0 1 auto;
+    align-items: center;
+}
+
+.mem-mode-inner.mem-mode-inner--study:has(.mem-mode-content-wrap.has-image):not(:has(.mem-mode-content-side--word)) {
+    max-width: min(780px, 90vw);
 }
 
 /* ----- 선택 화면 ----- */
 .mem-mode-select-panel {
     width: 100%;
     text-align: left;
+}
+
+.mem-mode-select-section {
+    margin-bottom: 4px;
+    padding-bottom: 2px;
+}
+
+.mem-mode-select-section--compact {
+    padding-top: 2px;
+}
+
+.mem-mode-select-section--packs {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--rich-note-line) 70%, transparent);
+}
+
+.mem-mode-select-section-title {
+    margin: 0 0 6px;
+    padding: 0 2px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.mem-mode-algo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 2px;
+}
+
+.mem-mode-algo-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 0;
+    padding: 6px 2px 8px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-align: left;
+    transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.mem-mode-algo-card:hover:not(:disabled) {
+    color: var(--text-secondary);
+}
+
+.mem-mode-algo-card.is-selected {
+    color: var(--text-title);
+    border-bottom-color: var(--text-title);
+    background: transparent;
+    box-shadow: none;
+}
+
+.mem-mode-algo-card.is-locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+    border-bottom-color: transparent;
+}
+
+.mem-mode-algo-lock {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+.mem-mode-algo-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+    letter-spacing: -0.01em;
+    padding-right: 16px;
+}
+
+.mem-mode-algo-desc {
+    font-size: 10px;
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+
+.mem-mode-algo-card.is-selected .mem-mode-algo-desc {
+    color: var(--text-secondary);
+}
+
+.mem-mode-algo-card.is-selected .mem-mode-algo-label {
+    font-weight: 700;
+}
+
+.mem-mode-sm2-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0;
+    padding: 0 2px 4px;
 }
 
 .mem-mode-select-title-row {
@@ -1252,8 +1401,69 @@ label.mem-note-row,
     padding-bottom: 6px;
     border-bottom: 1px solid var(--border-light);
     width: 100%;
-    max-width: 680px;
+    max-width: 100%;
     margin: 0;
+}
+
+.mem-mode-stats-bar--sm2 {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    max-width: 100%;
+}
+
+.mem-mode-stats-main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 14px;
+    justify-content: center;
+}
+
+.mem-mode-sm2-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    justify-content: center;
+    width: 100%;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    color: var(--text-muted);
+}
+
+.mem-mode-sm2-metric-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 88px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface-elevated, rgba(0, 0, 0, 0.04));
+    border: 1px solid var(--border-light);
+    box-sizing: border-box;
+}
+
+.mem-mode-sm2-metric-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    line-height: 1.2;
+}
+
+.mem-mode-sm2-metric-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+}
+
+[data-theme="dark"] .mem-mode-sm2-metric-pill {
+    background: rgba(255, 255, 255, 0.06);
 }
 
 .mem-mode-stat {
@@ -1315,18 +1525,48 @@ label.mem-note-row,
     align-items: stretch;
     gap: 18px;
     margin-top: 4px;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 0;
+}
+
+.mem-mode-card-body:has(.mem-mode-content-side--word) {
+    justify-content: flex-start;
+    align-items: stretch;
+}
+
+.mem-note-paper--play .mem-note-paper-rows.mem-mode-content-wrap.has-image:has(.mem-mode-content-side--word) {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+.mem-note-paper--play .mem-note-paper-rows.mem-mode-content-wrap:has(.mem-mode-content-side--word):not(.has-image) {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 /* 기본은 단일 컬럼 (이미지 없을 때) */
 .mem-mode-content-wrap {
     width: 100%;
-    max-width: 680px;
+    max-width: min(800px, 88vw);
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
     gap: 14px;
     margin-inline: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.mem-mode-content-wrap:has(.mem-mode-content-side--word) {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: clamp(200px, 34vh, 400px);
+    max-width: min(800px, 88vw);
 }
 
 /* 이미지가 있을 땐 좌우 분할 */
@@ -1334,21 +1574,34 @@ label.mem-note-row,
     flex-direction: row;
     align-items: flex-start;
     justify-content: center;
-    gap: 28px;
-    max-width: 980px;
+    gap: 12px;
+    max-width: min(960px, 92vw);
+}
+
+.mem-mode-content-wrap.has-image:has(.mem-mode-content-side--word) {
+    align-items: center;
+    min-height: 0;
 }
 
 .mem-mode-image-side {
     display: flex;
     justify-content: center;
     align-items: flex-start;
+    align-self: flex-start;
     width: 100%;
 }
 
 .mem-mode-content-wrap.has-image .mem-mode-image-side {
-    flex: 0 0 380px;
-    max-width: 380px;
-    width: 380px;
+    flex: 0 0 min(340px, 38vw);
+    max-width: min(340px, 38vw);
+    width: min(340px, 38vw);
+    flex-shrink: 0;
+}
+
+.mem-mode-content-wrap.has-image:has(.mem-mode-content-side--word) .mem-mode-image-side {
+    align-self: center;
+    justify-content: center;
+    align-items: center;
 }
 
 .mem-mode-content-side {
@@ -1368,6 +1621,11 @@ label.mem-note-row,
     align-items: flex-start;
 }
 
+.mem-mode-content-wrap.has-image .mem-mode-content-side--word {
+    text-align: center;
+    align-items: center;
+}
+
 .mem-mode-main-text,
 .mem-mode-cloze-content,
 .mem-mode-sub-text {
@@ -1375,14 +1633,19 @@ label.mem-note-row,
 }
 
 .mem-mode-card-image {
+    display: block;
+    width: auto;
+    height: auto;
     max-width: 100%;
-    max-height: 360px;
+    max-height: min(360px, 55vh);
     border-radius: 6px;
     object-fit: contain;
+    object-position: center top;
     border: 1px solid var(--border-color);
     background: transparent;
     padding: 0;
     box-shadow: none;
+    flex-shrink: 0;
 }
 
 [data-theme="dark"] .mem-mode-card-image {
@@ -1423,6 +1686,119 @@ label.mem-note-row,
     max-width: 680px;
     margin: 0;
     text-align: left;
+}
+
+/* ----- 암기 모드 Word 카드 (단순 암기 본문과 동일 mem-note-row 줄노트) ----- */
+.mem-mode-content-side--word {
+    width: 100%;
+    max-width: 680px;
+    min-width: 0;
+    margin-inline: auto;
+    align-items: center;
+    align-self: center;
+    text-align: center;
+    justify-content: center;
+    background-image: none;
+    flex: 0 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.mem-mode-word-note-stack {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+}
+
+.mem-mode-word-note-line.mem-note-row {
+    margin: 0;
+    padding: 0.08em 8px 0;
+    box-sizing: border-box;
+    text-align: center;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+.mem-mode-word-note-text {
+    display: block;
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    font-size: inherit;
+    font-weight: 400;
+    letter-spacing: inherit;
+}
+
+.mem-mode-word-note-line--head .mem-mode-word-note-text {
+    font-weight: 700;
+    color: var(--text-title);
+    letter-spacing: -0.01em;
+}
+
+.mem-mode-word-note-line--pronounce .mem-mode-word-note-text {
+    color: var(--text-secondary);
+}
+
+.mem-mode-word-note-line--mean .mem-mode-word-note-text,
+.mem-mode-word-note-line--example .mem-mode-word-note-text {
+    color: var(--text-primary);
+}
+
+.mem-mode-word-note-line--example-mean .mem-mode-word-note-text {
+    color: var(--text-secondary);
+}
+
+/* 빈칸 행 — 줄노트와 맞춤, 탭하면 공개 */
+.mem-mode-word-blank.mem-note-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+    margin: 0;
+    padding: 0.08em 8px 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    text-align: center;
+    box-sizing: border-box;
+    min-height: 1.7em;
+}
+
+.mem-mode-word-blank:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.mem-mode-word-blank-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.mem-mode-word-blank-slot {
+    display: block;
+    width: min(320px, 90%);
+    height: 0;
+    flex-shrink: 0;
+    border-bottom: 1px dashed color-mix(in srgb, var(--text-muted) 50%, transparent);
+}
+
+.mem-mode-word-blank:hover .mem-mode-word-blank-slot {
+    border-bottom-color: color-mix(in srgb, var(--text-secondary) 70%, transparent);
 }
 
 .mem-mode-mcq-options {
@@ -1661,6 +2037,8 @@ label.mem-note-row,
 
 .mem-mode-footer {
     flex-shrink: 0;
+    position: relative;
+    z-index: 2;
     border-top: 1px solid var(--border-color);
     padding: 16px 20px 20px;
     display: flex;
@@ -1673,6 +2051,17 @@ label.mem-note-row,
 .mem-mode-answer-btns {
     display: flex;
     gap: 10px;
+}
+
+.mem-mode-answer-btns--sm2 {
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.mem-mode-answer-btns--sm2 .mem-mode-answer-btn {
+    min-width: 96px;
+    padding-inline: 18px;
 }
 
 .mem-mode-answer-btn {
@@ -1715,6 +2104,18 @@ label.mem-note-row,
 }
 
 .mem-mode-answer-btn.wrong:hover:not(:disabled) {
+    color: var(--text-primary);
+    border-color: var(--text-muted);
+    background: var(--bg-hover);
+}
+
+.mem-mode-answer-btn.hesitant {
+    color: var(--text-secondary);
+    background: color-mix(in srgb, var(--bg-tertiary) 50%, transparent);
+    border: 1px solid var(--border-color);
+}
+
+.mem-mode-answer-btn.hesitant:hover:not(:disabled) {
     color: var(--text-primary);
     border-color: var(--text-muted);
     background: var(--bg-hover);
@@ -1847,6 +2248,12 @@ label.mem-note-row,
 .mem-mode-flash.is-ok {
     background: var(--text-title);
     color: var(--bg-primary);
+}
+
+.mem-mode-flash.is-neutral {
+    color: var(--text-secondary);
+    border-color: var(--border-color);
+    background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
 }
 
 .mem-mode-flash.is-bad {
