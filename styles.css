@@ -899,9 +899,23 @@ body {
 [data-theme="dark"] .mc-stat-num { color: #f0f0f0; }
 
 /* ── 차트 영역 (박스 없음, 평평) ── */
+.mc-deck-charts {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
 .mc-chart-panel {
     display: flex;
     flex-direction: column;
+}
+
+.mc-chart-footnote {
+    margin: 14px 0 0;
+    font-size: 10px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    font-weight: 400;
 }
 
 .mc-chart-top {

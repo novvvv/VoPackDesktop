@@ -14,7 +14,7 @@ import {
   decksContainingSelectedPacks,
   STUDY_ALGORITHMS
 } from '../../utils/memGameModePrefs';
-import { isCardDueForSm2Review, formatSm2IntervalDays } from '../../utils/sm2Due';
+import { isCardDueForSm2Review, formatSm2IntervalDays, easeFactorToMemScore100 } from '../../utils/sm2Due';
 import RichDocBlockList from '../RichDocBlockList';
 
 const PACK_TYPE_LABEL = {
@@ -77,7 +77,6 @@ function MemorizationGameMode({
   const [summaryMode, setSummaryMode] = useState('exit');
   const [reviewScope, setReviewScope] = useState(null); // null | 'all' | 'notMemorized'
   const [studyAlgorithm, setStudyAlgorithm] = useState(STUDY_ALGORITHMS.simple);
-  const [sm2Session, setSm2Session] = useState({ correct: 0, wrong: 0, hesitant: 0 });
   const [selectedMcqIndex, setSelectedMcqIndex] = useState(null);
   const [showMcqHint, setShowMcqHint] = useState(false);
   const [hideImages, setHideImages] = useState(() => {
@@ -222,7 +221,6 @@ function MemorizationGameMode({
           setStudyAlgorithm(sessionAlgo);
         }
         setHideImages(session.hideImages === true);
-        setSm2Session({ correct: 0, wrong: 0, hesitant: 0 });
         setCards(ordered);
         setIndex(idx);
         setPhase('play');
@@ -275,7 +273,7 @@ function MemorizationGameMode({
 
   useEffect(() => {
     if (!flash) return;
-    const timer = setTimeout(() => setFlash(null), 1200);
+    const timer = setTimeout(() => setFlash(null), 1600);
     return () => clearTimeout(timer);
   }, [flash]);
 
@@ -346,7 +344,6 @@ function MemorizationGameMode({
       const ordered = shuffleOrder
         ? [...filtered].sort(() => Math.random() - 0.5)
         : [...filtered];
-      setSm2Session({ correct: 0, wrong: 0, hesitant: 0 });
       setCards(ordered);
       setIndex(0);
       setPhase('play');
@@ -377,8 +374,13 @@ function MemorizationGameMode({
     return currentCard.front;
   };
 
-  const revealWordField = (key) => {
-    setWordRevealed((prev) => new Set(prev).add(key));
+  const toggleWordField = (key) => {
+    setWordRevealed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   };
 
   const renderWordRevealRow = (key, lineClass, label, text) => {
@@ -395,7 +397,7 @@ function MemorizationGameMode({
         key={key}
         type="button"
         className="mem-mode-word-blank mem-note-row"
-        onClick={() => revealWordField(key)}
+        onClick={() => toggleWordField(key)}
         aria-label={`${label} 공개`}
       >
         <span className="mem-mode-word-blank-label">{label}</span>
@@ -403,6 +405,26 @@ function MemorizationGameMode({
       </button>
     );
   };
+
+  const renderWordMemSwitch = (key, label, disabled) => (
+    <label
+      key={key}
+      className={`mem-mode-word-switch${disabled ? ' is-disabled' : ''}`}
+    >
+      <span className="mem-mode-word-switch-label">{label}</span>
+      <button
+        type="button"
+        role="switch"
+        className={`mem-mode-word-switch-track${wordRevealed.has(key) ? ' is-on' : ''}`}
+        aria-checked={wordRevealed.has(key)}
+        aria-label={`${label} ${wordRevealed.has(key) ? '숨기기' : '보기'}`}
+        disabled={disabled}
+        onClick={() => toggleWordField(key)}
+      >
+        <span className="mem-mode-word-switch-thumb" aria-hidden="true" />
+      </button>
+    </label>
+  );
 
   const renderWordMemContent = () => {
     if (!currentCard || currentCard.card_type !== 'word') return null;
@@ -421,6 +443,26 @@ function MemorizationGameMode({
         {renderWordRevealRow('mean', 'mem-mode-word-note-line--mean', '뜻', mean)}
         {renderWordRevealRow('example', 'mem-mode-word-note-line--example', '예문', example)}
         {renderWordRevealRow('example_mean', 'mem-mode-word-note-line--example-mean', '예문 뜻', exampleMean)}
+      </div>
+    );
+  };
+
+  const renderWordSwitchesInFooter = () => {
+    if (!currentCard || currentCard.card_type !== 'word') return null;
+    const pronounce = (currentCard.pronounce || '').trim();
+    const mean = (currentCard.mean || '').trim();
+    const example = (currentCard.example || '').trim();
+    const exampleMean = (currentCard.example_mean || '').trim();
+    return (
+      <div
+        className="mem-mode-word-switches mem-mode-word-switches--footer"
+        role="group"
+        aria-label="단어 정보 표시"
+      >
+        {renderWordMemSwitch('pronounce', '발음', !pronounce)}
+        {renderWordMemSwitch('mean', '뜻', !mean)}
+        {renderWordMemSwitch('example', '예문', !example)}
+        {renderWordMemSwitch('example_mean', '예문 뜻', !exampleMean)}
       </div>
     );
   };
@@ -521,11 +563,6 @@ function MemorizationGameMode({
         const quality = status;
         const updated = await cardAPI.review(currentCard.id, quality);
         setCards((prev) => prev.map((c, i) => (i === index ? { ...c, ...updated } : c)));
-        setSm2Session((prev) => ({
-          correct: prev.correct + (quality === 1 ? 1 : 0),
-          wrong: prev.wrong + (quality === 0 ? 1 : 0),
-          hesitant: prev.hesitant + (quality === 2 ? 1 : 0)
-        }));
         setFlash({
           text: quality === 1
             ? `정답 · ${formatSm2IntervalDays(updated?.interval)} 복습`
@@ -626,7 +663,8 @@ function MemorizationGameMode({
   const algoStartLabel = isSm2Mode ? 'SM2' : '단순 암기';
   const sm2CardMetrics = currentCard && isSm2Mode ? {
     interval: currentCard.interval ?? 1,
-    ef: Number(currentCard.ease_factor ?? 2.5).toFixed(1)
+    easeScore100: easeFactorToMemScore100(Number(currentCard.ease_factor ?? 2.5)),
+    efRaw: Number(currentCard.ease_factor ?? 2.5)
   } : null;
 
   const hasStudyCardImage = !hideImages && !!currentImagePath;
@@ -835,27 +873,24 @@ function MemorizationGameMode({
             <div className={`mem-mode-inner mem-mode-inner--study${isWordCardSolo ? ' mem-mode-inner--word-solo' : ''}`}>
               <div className={`mem-mode-stats-bar${isSm2Mode ? ' mem-mode-stats-bar--sm2' : ''}`}>
                 {isSm2Mode ? (
-                  <>
-                    <div className="mem-mode-stats-main">
-                      <span className="mem-mode-stat is-ok">정답 {sm2Session.correct}</span>
-                      <span className="mem-mode-stat is-neutral">애매 {sm2Session.hesitant}</span>
-                      <span className="mem-mode-stat is-bad">오답 {sm2Session.wrong}</span>
+                  sm2CardMetrics ? (
+                    <div className="mem-mode-sm2-metrics mem-mode-sm2-metrics--minimal" aria-label="현재 카드 SM2 지표">
+                      <span className="mem-mode-sm2-metric-inline">
+                        <span className="mem-mode-sm2-metric-k">다음 복습</span>
+                        <span className="mem-mode-sm2-metric-v">{sm2CardMetrics.interval}일 뒤</span>
+                      </span>
+                      <span className="mem-mode-sm2-metric-sep" aria-hidden="true" />
+                      <span className="mem-mode-sm2-metric-inline">
+                        <span className="mem-mode-sm2-metric-k">난이도</span>
+                        <span
+                          className="mem-mode-sm2-metric-v"
+                          title={`ease factor ${sm2CardMetrics.efRaw.toFixed(2)} · 난이도는 높을수록 어려움`}
+                        >
+                          {sm2CardMetrics.easeScore100}점
+                        </span>
+                      </span>
                     </div>
-                    {sm2CardMetrics && (
-                      <div className="mem-mode-sm2-metrics" aria-label="현재 카드 SM2 지표">
-                        <div className="mem-mode-sm2-metric-pill" role="group">
-                          <span className="mem-mode-sm2-metric-label">다음 복습</span>
-                          <span className="mem-mode-sm2-metric-value">{sm2CardMetrics.interval}일 뒤</span>
-                        </div>
-                        <div className="mem-mode-sm2-metric-pill" role="group">
-                          <span className="mem-mode-sm2-metric-label">난이도 계수</span>
-                          <span className="mem-mode-sm2-metric-value" title="ease factor">
-                            {sm2CardMetrics.ef}
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </>
+                  ) : null
                 ) : (
                   <>
                     <span className="mem-mode-stat is-ok">외움 {stats.memorized}</span>
@@ -1016,6 +1051,7 @@ function MemorizationGameMode({
                 {isSm2Mode ? '알고 있음' : '외움'}
               </button>
             </div>
+            {renderWordSwitchesInFooter()}
             <div className="mem-mode-save-exit-row">
               <button
                 type="button"

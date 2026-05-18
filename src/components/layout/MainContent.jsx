@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { formatDate, formatNextReviewTime } from '../../utils';
 import CardAddModal from '../modals/CardAddModal';
 import CardEditModal from '../modals/CardEditModal';
@@ -6,6 +6,7 @@ import PackAddModal from '../modals/PackAddModal';
 import PackEditModal from '../modals/PackEditModal';
 import { packAPI, cardAPI, systemAPI } from '../../api';
 import { parseDoc, plainTextFromDoc } from '../../utils/clozeRichContent';
+import { buildDeckWordSm2MasteryDailySeries } from '../../utils/deckWordSm2Series';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -71,6 +72,7 @@ function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackS
   const [selectedPackForEdit, setSelectedPackForEdit] = useState(null);
   const [deckStats, setDeckStats] = useState({ totalCards: 0, dueCards: 0 });
   const [deckChartData, setDeckChartData] = useState({ labels: [], dailyEntries: [] });
+  const [deckSm2ChartData, setDeckSm2ChartData] = useState({ dailyEntries: [], wordCount: 0 });
 
   useEffect(() => {
     if (deck && packs.length > 0) loadDeckStats();
@@ -80,6 +82,7 @@ function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackS
     try {
       let totalCards = 0, dueCards = 0;
       const byDay = {};
+      const allWordCards = [];
 
       for (const pack of packs) {
         const packCards = await cardAPI.getByPackId(pack.id);
@@ -87,6 +90,7 @@ function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackS
         packCards.forEach((card) => {
           const dayKey = card.created_at ? String(card.created_at).slice(0, 10) : 'unknown';
           byDay[dayKey] = (byDay[dayKey] || 0) + 1;
+          if (card.card_type === 'word') allWordCards.push(card);
         });
         const packDue = await cardAPI.getDueCards(pack.id);
         dueCards += packDue.length;
@@ -122,6 +126,8 @@ function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackS
         rawLabels: filledDays,
         dailyEntries: filledDays.map((d) => ({ date: d, count: byDay[d] || 0 })),
       });
+
+      setDeckSm2ChartData(buildDeckWordSm2MasteryDailySeries(allWordCards));
     } catch (err) {
       console.error('덱 통계 로드 실패:', err);
     }
@@ -264,8 +270,10 @@ function MainContent({ deck, packs, selectedPack, cards, selectedDeckId, onPackS
           </div>
         </header>
 
-        {/* 차트 */}
-        <DeckInsightCharts chartData={deckChartData} />
+        <div className="mc-deck-charts">
+          <DeckInsightCharts chartData={deckChartData} />
+          <DeckSm2MasteryCharts chartData={deckSm2ChartData} />
+        </div>
 
         {/* 팩 목록 */}
         <PacksGrid
@@ -450,6 +458,202 @@ function DeckInsightCharts({ chartData }) {
           <span className="mc-chart-stat-val">{aggregated.length}개</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+function DeckSm2MasteryCharts({ chartData }) {
+  const [period, setPeriod] = useState('all');
+  const [group, setGroup] = useState('day');
+
+  const wordCount = chartData?.wordCount ?? 0;
+
+  const filteredEntries = useMemo(() => {
+    const entries = chartData.dailyEntries || [];
+    if (!entries.length || period === 'all') return entries;
+    const days = period === '1w' ? 7 : period === '1m' ? 30 : 90;
+    const cutoff = new Date(Date.now() - days * 86400000);
+    const sliced = entries.filter((item) => new Date(item.date) >= cutoff);
+    return sliced.length > 0 ? sliced : entries;
+  }, [chartData, period]);
+
+  const aggregated = useMemo(() => {
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const getWeekStart = (dateStr) => {
+      const d = new Date(dateStr);
+      const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+      d.setDate(d.getDate() + diff);
+      return d.toISOString().slice(0, 10);
+    };
+    const map = new Map();
+    filteredEntries.forEach((entry) => {
+      if (!entry?.date) return;
+      let key = entry.date;
+      let label = entry.date.slice(5);
+      if (group === 'week') {
+        key = getWeekStart(entry.date);
+        const wd = new Date(key);
+        label = `${pad2(wd.getMonth() + 1)}.${pad2(wd.getDate())}주`;
+      } else if (group === 'month') {
+        key = entry.date.slice(0, 7);
+        label = key.replace('-', '.');
+      }
+      const prev = map.get(key);
+      if (prev) {
+        prev.sumAll += entry.scoreAll;
+        prev.cnt += 1;
+      } else {
+        map.set(key, {
+          key,
+          label,
+          sumAll: entry.scoreAll,
+          cnt: 1,
+        });
+      }
+    });
+    return Array.from(map.values())
+      .sort((a, b) => (a.key > b.key ? 1 : -1))
+      .map((item) => ({
+        label: item.label,
+        avgAll: item.cnt ? Math.round(item.sumAll / item.cnt) : 0,
+      }));
+  }, [filteredEntries, group]);
+
+  const lastScore = aggregated.length ? aggregated[aggregated.length - 1].avgAll : 0;
+  const periodAvg = aggregated.length
+    ? Math.round(aggregated.reduce((s, i) => s + i.avgAll, 0) / aggregated.length)
+    : 0;
+  const peak = aggregated.reduce((m, i) => Math.max(m, i.avgAll), 0);
+
+  const lineData = {
+    labels: aggregated.map((i) => i.label),
+    datasets: [
+      {
+        data: aggregated.map((i) => i.avgAll),
+        borderColor: '#2A6B6B',
+        borderWidth: 1.6,
+        tension: 0.4,
+        cubicInterpolationMode: 'monotone',
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: '#1f4f4f',
+        pointHoverBorderColor: '#FAF9F7',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        backgroundColor: (ctx) => {
+          const { ctx: c, chartArea } = ctx.chart;
+          if (!chartArea) return 'rgba(42,107,107,0.08)';
+          const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+          gradient.addColorStop(0, 'rgba(42,107,107,0.14)');
+          gradient.addColorStop(1, 'rgba(42,107,107,0)');
+          return gradient;
+        },
+      },
+    ],
+  };
+
+  const lineOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: 'index' },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#2D2D2D',
+        titleColor: 'rgba(250,249,247,0.6)',
+        bodyColor: '#FAF9F7',
+        bodyFont: { size: 12, weight: '600' },
+        padding: 10,
+        cornerRadius: 6,
+        displayColors: false,
+        callbacks: {
+          title: (items) => items[0]?.label ?? '',
+          label: (item) => `암기율 ${item.raw}%`,
+        },
+      },
+    },
+    scales: {
+      x: {
+        grid: { display: false, drawBorder: false },
+        border: { display: false },
+        ticks: { color: '#9B9B9B', font: { size: 10, weight: '500' }, maxTicksLimit: 9, maxRotation: 0 },
+      },
+      y: {
+        min: 0,
+        max: 100,
+        ticks: {
+          stepSize: 20,
+          color: '#9B9B9B',
+          font: { size: 10 },
+          maxTicksLimit: 6,
+          callback: (value) => `${value}%`,
+        },
+        grid: { color: 'rgba(45,45,45,0.06)', drawBorder: false },
+        border: { display: false },
+      },
+    },
+  };
+
+  return (
+    <div className="mc-chart-panel mc-chart-panel--sm2">
+      <div className="mc-chart-top">
+        <div className="mc-chart-kpi">
+          <span className="mc-chart-kpi-num">{lastScore}%</span>
+          <span className="mc-chart-kpi-unit">암기율 · 단어 {wordCount.toLocaleString()}장 (미복습 포함)</span>
+        </div>
+        <div className="mc-chart-controls">
+          <div className="mc-tab-group">
+            {PERIODS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                className={`mc-tab-btn${period === p.key ? ' is-active' : ''}`}
+                onClick={() => setPeriod(p.key)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="mc-tab-group mc-tab-group--pill">
+            {GROUPS.map((g) => (
+              <button
+                key={g.key}
+                type="button"
+                className={`mc-tab-btn${group === g.key ? ' is-active' : ''}`}
+                onClick={() => setGroup(g.key)}
+              >
+                {g.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="mc-chart-area">
+        {aggregated.length > 0 && wordCount > 0 ? (
+          <Line data={lineData} options={lineOptions} />
+        ) : (
+          <span className="mc-chart-empty">단어 카드를 추가하면 암기 추이가 표시됩니다</span>
+        )}
+      </div>
+      <div className="mc-chart-stats">
+        <div className="mc-chart-stat">
+          <span className="mc-chart-stat-label">구간 평균</span>
+          <span className="mc-chart-stat-val">{periodAvg}%</span>
+        </div>
+        <div className="mc-chart-stat">
+          <span className="mc-chart-stat-label">최고</span>
+          <span className="mc-chart-stat-val">{peak}%</span>
+        </div>
+        <div className="mc-chart-stat">
+          <span className="mc-chart-stat-label">구간</span>
+          <span className="mc-chart-stat-val">{aggregated.length}개</span>
+        </div>
+      </div>
+      <p className="mc-chart-footnote">
+        미복습 단어는 낮은 고정 암기율로 포함하고, 복습한 단어는 ease(SM2)를 0~100%로 반영합니다. 100%에 가까울수록
+        덱 전체가 거의 다 외운 상태에 가깝다는 뜻입니다. 과거 날짜는 «그날까지 복습됨» 여부와 현재 ease로 근사한 값이라
+        실제와 다를 수 있습니다.
+      </p>
     </div>
   );
 }
